@@ -158,11 +158,11 @@ export class Welt {
     this.sh = this._bau([teil(K, grau, 0, .55, 0, 0, 1.75, 1.1, 1.9), teil(K, 0x6f7678, 0, 1.13, 0, 0, 1.87, .1, 2.02), teil(K, F.metall, -.4, 1.28, -.3, 0, .5, .24, .4), teil(K, F.metall, .35, 1.26, -.5, 0, .36, .2, .36), teil(Z, 0x6f7678, -.6, 1.5, .55, 0, .16, .8, .16),
       teil(K, 0x16191a, .38, .34, .95, 0, .62, .62, .02), teil(K, 0x6f7678, .38, .68, .98, 0, .74, .07, .1), teil(K, 0xc3c2ba, .1, .02, 1.2, 0, 1.75, .06, .52), teil(K, 0x3a4042, .1, .053, 1.4, 0, 1.1, .01, .06)], 3.3, -7.6);
     this.tor = netz([teil(K, 0xc4cbcb, 0, -.3, 0, 0, .6, .6, .03), ...[-.12, -.24, -.36, -.48].map(y => teil(K, 0x9aa3a3, 0, y, .017, 0, .6, .015, .01))]); this.tor.position.set(.38, .65, .97); this.sh.add(this.tor);
-    this.blut = netz([[.4, 1.0, .34, .1], [.33, 1.05, .2, .1], [.44, 1.1, .1, .16], [.46, 1.2, .055, .2], [.43, 1.31, .05, .16], [.41, 1.39, .13, .06], [.2, 1.09, .05, .04], [.58, 1.15, .035, .035]].map(([x, z, w, l], i) => teil(Z, b, x, .053 + i * .0008, z, 0, w, .006, l))); this.blut.castShadow = false; this.blut.visible = false; this.blut.scale.z = .001; this.sh.add(this.blut);
+    this.blut = netz([[.4, 1.0, .34, .1], [.33, 1.05, .2, .1], [.44, 1.1, .1, .16], [.46, 1.2, .055, .2], [.43, 1.31, .05, .16], [.41, 1.39, .13, .06], [.2, 1.09, .05, .04], [.58, 1.15, .035, .035], [.36, 1.12, .42, .2], [.3, 1.2, .3, .16], [.45, 1.24, .22, .22], [.24, 1.32, .16, .12], [.1, 1.4, .5, .045], [-.12, 1.41, .22, .06]].map(([x, z, w, l], i) => teil(Z, b, x, .053 + i * .0008, z, 0, w, .006, l))); this.blut.castShadow = false; this.blut.visible = false; this.blut.scale.z = .001; this.sh.add(this.blut);
     this.trans = netz([teil(K, 0x59656b, 0, .3, .36, 0, .34, .36, .24), teil(K, 0x2c3b44, 0, .38, .485, 0, .28, .14, .01), teil(K, 0x7d878a, 0, .17, -.1, 0, .38, .08, .66), teil(K, 0x7d878a, 0, .57, -.1, 0, .38, .05, .66), ...[.3, .43].map(y => teil(K, 0x7d878a, 0, y, -.1, 0, .385, .035, .66)), ...[-.41, -.1, .21].map(z => teil(K, 0x7d878a, 0, .37, z, 0, .385, .4, .04)), ...[[-.16, .3], [.16, .3], [-.16, -.28], [.16, -.28]].map(([x, z]) => teil(K, F.dunkel, x, .09, z, 0, .08, .17, .17))]);
     this.ladung = netz([-.27, .04].map(z => teil(KU, F.rosa, 0, .34, z, 0, .3, .26, .28))); this.trans.add(this.ladung); this.g.add(this.trans);
     const sg = this.sgeo ?? schweinGeo(); this.zug = [0, 1, 2].map(() => { const m = new THREE.Mesh(sg, mat); m.castShadow = true; m.visible = false; this.g.add(m); return m; });
-    this.fahrt = null; this.touren = 0; this._metzgerei(b);
+    this.fahrt = null; this.touren = 0; this.naeher = 0; this.nahpunkt = new THREE.Vector3(4, .3, -4.4); this.nahzoom = [1.5, .9]; this._metzgerei(b);
   }
   /** Metzgerei im ersten Haus links; ein weißer Wagen bringt das Fleisch dorthin und zieht eine Tropfspur hinter sich her */
   _metzgerei(b) {
@@ -172,26 +172,38 @@ export class Welt {
       teil(KU, F.rosa, 4.05, .99, 3.345, 0, .25, .23, .05), teil(KU, F.rosa2, 4.05, .96, 3.375, 0, .11, .08, .04), ...[-.08, .08].map(x => teil(KE, F.rosa2, 4.05 + x, 1.11, 3.35, 0, .08, .1, .04)), ...[-.05, .05].map(x => teil(K, F.dunkel, 4.05 + x, 1.03, 3.375, 0, .022, .028, .02)),
       teil(K, F.weiss, 4.15, .24, 3.62, 0, .3, .04, .56), ...[[-.11, -.24], [.11, -.24], [-.11, .24], [.11, .24]].map(([x, z]) => teil(K, F.metall, 4.15 + x, .12, 3.62 + z, 0, .03, .24, .03))]);
     this.auslage = netz([-.18, 0, .18].flatMap(z => [teil(KU, 0xa8323a, 4.13, .31, 3.62 + z, 0, .2, .13, .14), teil(KU, 0xe9b0a6, 4.19, .315, 3.62 + z, 0, .1, .11, .12), teil(Z, F.weiss, 4.02, .31, 3.62 + z, 0, .07, .035, .035)]));   // drei Tiere, drei Stücke
-    this.kuehl = netz([teil(K, F.weiss, 0, .28, .34, 0, .34, .32, .24), teil(K, 0x2c3b44, 0, .35, .465, 0, .28, .13, .01), teil(K, 0xf4f6f4, 0, .38, -.1, 0, .4, .5, .62), teil(K, rot, 0, .36, -.1, 0, .41, .07, .625), ...[[-.16, .3], [.16, .3], [-.16, -.28], [.16, -.28]].map(([x, z]) => teil(K, F.dunkel, x, .09, z, 0, .08, .17, .17))]);
+    this.fleischwagen = netz([teil(K, F.weiss, 0, .28, .34, 0, .34, .32, .24), teil(K, 0x2c3b44, 0, .35, .465, 0, .28, .13, .01), teil(K, 0xf4f6f4, 0, .38, -.1, 0, .4, .5, .62), teil(K, rot, 0, .36, -.1, 0, .41, .07, .625), ...[[-.16, .3], [.16, .3], [-.16, -.28], [.16, -.28]].map(([x, z]) => teil(K, F.dunkel, x, .09, z, 0, .08, .17, .17))]);
     const WEG = [[3.7, -6.5], [4.05, -6.12], [4.5, -5.75], [4.5, 2.6], [4.32, 3.02], [3.92, 3.2]], tropfen = []; this.spurZ = [];
     WEG.slice(1).forEach(([x1, z1], i) => { const [x0, z0] = WEG[i], l = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), n = Math.round(l / .17);
       for (let k = 0; k < n; k++) { const f = (k + r() * .7) / n, x = x0 + (x1 - x0) * f + (r() - .5) * .09, z = z0 + (z1 - z0) * f, lang = r() < .55, w = lang ? .04 + r() * .025 : .045 + r() * .06;
         tropfen.push(teil(Z, b, x, (z < -6.12 ? .056 : .026) + k % 9 * .0006, z, ry, w, .006, lang ? .16 + r() * .16 : w * 1.2)); this.spurZ.push([i < 2 ? 0 : i === 2 ? 1 : 2, z]); } });
     this.spur = netz(tropfen); this.spur.castShadow = false; this.spurE = this.spur.geometry.attributes.position.count / tropfen.length; this.blick = 0;
-    this.metzgerei = [this.metzger, this.auslage, this.kuehl, this.spur]; this.metzgerei.forEach(m => { m.visible = false; this.g.add(m); });
+    this.metzgerei = [this.metzger, this.auslage, this.fleischwagen, this.spur]; this.metzgerei.forEach(m => { m.visible = false; this.g.add(m); });
   }
   _metzgereiSchritt(t, weich) {
     const war = this.touren > 0, z = -7.95 + 10.1 * weich(7.6, 11.2) - 10.1 * weich(13.6, 16.2), N = this.spurZ;
     this.metzger.visible = true; this.auslage.visible = war || t > 11.9; this.blick = weich(8, 11.2);
-    this.kuehl.visible = !(war && this.wagenV > 1); this.kuehl.position.set(4.5, .04, z); this.kuehl.rotation.y = Math.PI * (weich(13, 13.5) + weich(16.3, 16.8));
+    this.fleischwagen.visible = !(war && this.wagenV > 1); this.fleischwagen.position.set(4.5, .04, z); this.fleischwagen.rotation.y = Math.PI * (weich(13, 13.5) + weich(16.3, 16.8));
     const tor = N.filter(p => !p[0]).length, tuer = N.filter(p => p[0] === 2).length, da = war ? N.length : Math.floor(tor * weich(6.3, 7.6)) + (t > 7.6 ? N.filter(p => p[0] === 1 && (t > 11.2 || p[1] < z - .35)).length : 0) + Math.floor(tuer * weich(11.2, 11.9));
     this.spur.visible = da > 0; this.spur.geometry.setDrawRange(0, da * this.spurE);
   }
-  /** dann: läuft einmal, wenn das Fleisch der ersten Fahrt in der Metzgerei liegt */
-  abholen(dann) { if (this.sh) this.fahrt ??= 0; this.torZu = dann; }
+  /** still: läuft, wenn es hinter dem Tor still geworden ist, danach geht es erst mit weiter() weiter. dann: das Fleisch der ersten Fahrt liegt in der Metzgerei */
+  abholen(dann, still) { if (this.sh) this.fahrt ??= 0; this.torZu = dann; if (still) Object.assign(this, { still, zoegern: 0, innen: 0, wartet: true }); }
+  weiter() { this.wartet = false; }
+  /** Zwei Mal bleibt die Zeit am Tor stehen: Das letzte Schwein dreht sich um, und dann hört man nur noch, was drinnen passiert */
+  _amTor(dt) {
+    const f = this.fahrt, an = (n, s) => this[n] - dt < s && this[n] >= s; this.halt = false;
+    if (f + dt >= 5.2 && this.zoegern < 2.6) { this.halt = true; this.zoegern += dt; if (an('zoegern', .5) || an('zoegern', 1.5)) this.klang?.('quiek', .5); }
+    else if (f + dt >= 6.15 && this.wartet) {
+      this.halt = true; this.innen += dt; for (const s of [.3, 1, 1.6, 2.1, 2.7, 3.5, 4.4]) if (an('innen', s)) this.klang?.('quiek', 1 - s * .13, true); for (const s of [.6, 1.3, 1.8, 2.4, 3.1, 4]) if (an('innen', s)) { this.klang?.('pochen'); this.stoss = 1; }
+      if (this.innen > 7.6 && this.still) { const d = this.still; this.still = null; d(); }
+    }
+    this.stoss = Math.max(0, (this.stoss ?? 0) - dt * 3.5); this.tor.position.z = .97 + Math.sin(this.stoss * 14) * this.stoss * .03;
+    this.naeher += ((f > 4 && this.wartet ? 1 : 0) - this.naeher) * Math.min(1, dt * 1.7); this.nahpunkt.set(4 - .2 * this.naeher, .3, -4.4 - 1.95 * this.naeher); this.nahzoom = [1.5 + 5 * this.naeher, .9 + 3.2 * this.naeher];
+  }
   _schlachtSchritt(dt) {
     const gr = this.sh.userData.gr ?? 1, da = gr > .02; this.hain.visible = !da; this.trans.visible = da; if (!da) { [...this.zug, ...this.metzgerei].forEach(m => m.visible = false); return; }
-    const vor = this.fahrt ?? 0, D = 17; if (this.fahrt != null) this.fahrt += dt; const t = this.fahrt ?? 0, n = Math.min(3, this.sauen.filter(m => m.userData.ziel !== 0).length), weich = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+    if (this.zoegern != null) this._amTor(dt); const vor = this.fahrt ?? 0, D = 17; if (this.fahrt != null && !this.halt) this.fahrt += dt; const t = this.fahrt ?? 0, n = Math.min(3, this.sauen.filter(m => m.userData.ziel !== 0).length), weich = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
     if (t >= D) { this.fahrt = 0; this.touren++; }
     const kommt = s => vor < s && t >= s && this.touren < 2; if (kommt(.3) || kommt(3.7)) this.klang?.('grunz'); if (kommt(6)) this.klang?.('tor'); if (kommt(11.6)) this.klang?.('glocke'); if (vor < 13.4 && t >= 13.4) { this.torZu?.(); this.torZu = null; }
     this._metzgereiSchritt(t, weich);
@@ -200,10 +212,11 @@ export class Welt {
     this.zug.forEach((m, i) => {
       const a = (t - .1 - i * .35) / .9, h = (t - 3.4 - i * .4) / 1.4, geh = Math.abs(Math.sin(t * 11 + i)) * .035; m.visible = false; if (i >= n || this.fahrt == null) return;
       if (a > 0 && a < 1) { m.visible = true; m.position.set(3.9 + a * 1.0, .05 + geh, -1.5 + (i - 1) * .12); m.rotation.y = Math.PI / 2; }
-      if (h > 0 && h < 1) { const w = Math.min(1, h / .62), tief = Math.max(0, (h - .62) / .38); m.visible = true; m.position.set(4.85 - w * 1.17, .06 + geh, -6.28 - tief * .75); m.rotation.y = -Math.PI / 2 - Math.PI / 2 * Math.min(1, tief * 4); }
+      if (h > 0 && h < 1) { const w = Math.min(1, h / .62), tief = Math.max(0, (h - .62) / .38); m.visible = true; m.position.set(4.85 - w * 1.17, .06 + geh, -6.28 - tief * .75); m.rotation.y = -Math.PI / 2 - Math.PI / 2 * Math.min(1, tief * 4);
+        const q = i === 2 && this.halt && !this.innen ? Math.min(1, this.zoegern / .5, (2.6 - this.zoegern) / .5) : 0; if (q > 0) { m.position.z += .42 * q; m.rotation.y += Math.PI * q * 1.05; m.position.y += Math.abs(Math.sin(this.zoegern * 9)) * .012; } }
     });
     this.sauen.slice(0, 3).forEach((m, i) => { if (this.fahrt == null) return; const s = (t < .1 + i * .35 ? 1 : weich(8 + i * .5, 10 + i * .5)) * (m.userData.gr ?? 1); m.visible = s > .02; m.scale.setScalar(Math.max(.001, s)); });
-    const rot = this.touren > 0 || t > 6.1; if (rot) { this.blut.visible = true; this.blut.scale.z += (1 - this.blut.scale.z) * Math.min(1, dt * 1.6); this.blut.position.z = 1 - this.blut.scale.z; }
+    const rot = this.touren > 0 || t > 6.2 || this.innen > 5.3; if (rot) { this.blut.visible = true; this.blut.scale.z += (1 - this.blut.scale.z) * Math.min(1, dt * .9); this.blut.position.z = 1 - this.blut.scale.z; }
   }
   _brunnen() {
     this.g.add(Object.assign(netz([teil(Z, F.metall, 0, .2, 0, 0, .62, .4, .62), teil(Z, F.blau, 0, .405, 0, 0, .46, .02, .46), teil(K, F.holz, -.27, .5, 0, 0, .07, .95, .07), teil(K, F.holz, .27, .5, 0, 0, .07, .95, .07), teil(DA, F.dach, 0, .95, 0, 0, .95, .32, .8)])));

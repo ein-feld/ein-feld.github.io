@@ -32,7 +32,7 @@ szene.add(sonne); const himmel = wolken(); szene.add(himmel);
 const kunst = maler(renderer, szene, kamera); if (new URLSearchParams(location.search).has('einfach')) kunst.stufe = 1;
 const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
 /** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
-function stimmung() { const k = nah * (welt.kuehl ?? 1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); sonne.intensity = 3.7 - 1.7 * k; szene.environmentIntensity = .55 + .1 * k; }
+function stimmung() { const k = nah * (welt.kuehl ?? 1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); const d = nah * (welt.naeher ?? 0); sonne.intensity = 3.7 - 1.7 * k - .9 * d; szene.environmentIntensity = .55 + .1 * k - .2 * d; }
 /** Zu langsam? Erst die weichen Eckenschatten weglassen, dann weniger Bildpunkte */
 let langsam = 0, gezaehlt = 0, ruhe = 2.5;
 function sparen(ms) {
@@ -102,14 +102,14 @@ const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] });
 function neu(vorschau = false) {
   runde++;
   for (const w of [welt, andere]) if (w) { szene.remove(w.g); w.g.traverse(o => { if (o.geometry !== undefined && !o.geometry.userData.geteilt) o.geometry.dispose(); }); }
-  andere = null; welt = kap.neu(vorschau); welt.klang = n => Klang[n]?.(); szene.add(welt.g);
+  andere = null; welt = kap.neu(vorschau); welt.klang = (n, ...a) => Klang[n]?.(...a); szene.add(welt.g);
   jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0; nah = nahZiel = 0; rahmen.da = false;
   $('regler').hidden = $('schildL').hidden = $('schildR').hidden = $('werte').hidden = true;
 }
 function start() {
   const id = location.hash.slice(1); kap = KAPITEL[id] ?? KAPITEL.feld; texte(); knoepfe(); phase = 'start'; neu(true);
   zeige(() => {
-    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}</p>
+    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${kap.id === 'feld' || kap.id === 'ei' ? `<br>${T.hinweis}` : ''}</p>
     <nav aria-label="${T.kapitel}">${FOLGE.map((k, i) => `<a href="#${k}"${k === kap.id ? ' aria-current="page"' : ''}><small>${i + 1}</small> ${T.namen[k]}</a>`).join('')}</nav>`);
     an('los', los);
   });
@@ -209,7 +209,7 @@ function takt(jetzt) {
   welt.schritt(dt); andere?.schritt(dt);
   const z = platz(), w = rahmen.da ? 1 - Math.exp(-dt * 7) : 1; rahmen.da = true;
   let anders = w === 1; for (const k of ['x', 'y', 'w', 'h']) { const d = z[k] - rahmen[k]; if (Math.abs(d) > .3) anders = true; rahmen[k] += d * w; }
-  if (nah > 0 && (welt.blick > 0 || welt.ablauf)) anders = true;   // die Kamera folgt dem Wagen zur Metzgerei
+  if (nah > 0 && (welt.blick > 0 || welt.naeher > .001 || welt.ablauf)) anders = true;   // die Kamera folgt dem Wagen zur Metzgerei
   if (nah !== nahZiel) { nah = nahZiel > nah ? Math.min(nahZiel, nah + dt / 1.2) : Math.max(nahZiel, nah - dt / 1.2); anders = true; }
   if (anders) einpassen(rahmen, B, H);
   if (andere) {

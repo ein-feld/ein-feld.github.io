@@ -10,5 +10,6 @@ Kurzes Browserspiel in Kapiteln, Deutsch und Englisch: „Ein Feld“ (Tofu oder
 - Prüfen: `npm test` spielt 22 Wege in Edge durch, Bilder liegen in `test/bilder/`; `node test/tempo.mjs` misst die Geschwindigkeit, `node test/schlachthof.mjs` fotografiert den Weg zum Schlachthof, `node test/ei.mjs` und `node test/tempo-ei.mjs` machen dasselbe für „Ein Ei“
 
 Fluss, Nitratwerte und Temperaturen sind Spielrechnungen, der Rest ist aus Quellen berechnet.
+- Härtere Szenen: „Ein Feld“ (am Tor, `_amTor` in `src/welt.js`) und „Ein Ei“ (Band, `_bandSchritt` in `src/huhn.js`); auf der Startkarte steht dort ein Hinweis
 - Am Handy testen: `Handytest.cmd` doppelt anklicken und den QR-Code scannen (gleiches WLAN)
 - Grafik: `src/bild.js` macht Himmelslicht und weiche Eckenschatten; bei langsamen Geräten fallen sie automatisch weg (Stufe 1), dann sinkt die Auflösung (Stufe 2). `?einfach` erzwingt Stufe 1, `node test/sparen.mjs` prüft die Automatik, `node test/vergleich.mjs` legt zwei Bilder nebeneinander

@@ -17,8 +17,9 @@ export function feld(s) {
   }
   /** Der Lastwagen kommt; danach bleibt das Bild frei, bis das Fleisch in der Metzgerei liegt */
   function abholen() {
-    s.zeige(() => { s.karte(`<h2>${T().abholen}</h2><p>${T().abholenText}</p><button class="haupt" id="abholen">${T().weiter}</button>`); s.an('abholen', () => { s.leer(); s.nah(1); s.welt.abholen(() => { s.nah(0); s.spaeter(erstes, 1); }); }); });
+    s.zeige(() => { s.karte(`<h2>${T().abholen}</h2><p>${T().abholenText}</p><button class="haupt" id="abholen">${T().weiter}</button>`); s.an('abholen', () => { s.leer(); s.nah(1); s.welt.abholen(() => { s.nah(0); s.spaeter(erstes, 1); }, still); }); });
   }
+  function still() { s.zeige(() => { s.karte(`<h2>${T().still}</h2><p>${T().stillText}</p><button class="haupt" id="still">${T().weiter}</button>`); s.an('still', () => { s.leer(); s.welt.weiter(); }); }); }
   function erstes() {
     const t = weg.art === 'tofu', k = t ? 't1' : 's1';
     s.wahl(k, k + 'Text', t ? ['wald', 'verkaufen'] : ['roden', 'import', 'weniger'], n => { weg.e1 = n; bau(s.welt, weg, 1); s.lauf(); });

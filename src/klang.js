@@ -29,4 +29,16 @@ export const piep = () => { const f = 3000 + Math.random() * 900; ton(f, 0, .09,
 export const knack = () => { ton(1900, 0, .03, 'square', .035, 700); ton(1300, .05, .04, 'square', .03, 500); };
 export const gack = () => { ton(520, 0, .09, 'sawtooth', .035, 430); ton(560, .13, .08, 'sawtooth', .03, 440); ton(780, .27, .2, 'sawtooth', .035, 560); };
 /** Band und Maschine; hört auf, wenn das letzte Küken fort ist */
-export const maschine = () => { for (let i = 0; i < 20; i++) { ton(58, i * .42, .5, 'sawtooth', .04, 55); ton(116, i * .42 + .2, .12, 'square', .012, 90); } };
+export const maschine = (d = 8.4) => { for (let i = 0; i < d / .42; i++) { ton(58, i * .42, .5, 'sawtooth', .04, 55); ton(116, i * .42 + .2, .12, 'square', .012, 90); } };
+/** Schwein in Panik: rauer, hoher Schrei; hinter dem Tor gedämpft */
+export function quiek(laut = 1, dumpf = false) {
+  if (!ctx || aus) return;
+  const t = ctx.currentTime, d = .45 + Math.random() * .35, h = 800 + Math.random() * 250, o = ctx.createOscillator(), v = ctx.createOscillator(), vg = ctx.createGain(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(h * .7, t); o.frequency.exponentialRampToValueAtTime(h * 1.7, t + d * .3); o.frequency.exponentialRampToValueAtTime(h, t + d);
+  v.type = 'square'; v.frequency.value = 47 + Math.random() * 20; vg.gain.value = h * .16; v.connect(vg).connect(o.frequency); f.type = dumpf ? 'lowpass' : 'bandpass'; f.frequency.value = dumpf ? 950 : 1900; f.Q.value = .8;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.15 * Math.max(.1, laut), t + .05); g.gain.setValueAtTime(.15 * Math.max(.1, laut), t + d * .6); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(f).connect(g).connect(ctx.destination); for (const x of [o, v]) { x.start(t); x.stop(t + d + .02); }
+}
+export const pochen = () => { ton(95, 0, .16, 'triangle', .26, 42); ton(210, 0, .05, 'square', .035, 90); };
+/** Ein Küken ist im Kasten: Die Maschine läuft kurz schwer */
+export const mahlen = () => { ton(150, 0, .5, 'sawtooth', .1, 48); ton(93, .04, .42, 'square', .06, 38); for (let i = 0; i < 9; i++) ton(900 + Math.random() * 900, i * .035, .03, 'square', .025, 300); };

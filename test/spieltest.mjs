@@ -8,13 +8,15 @@ const url = 'file:///' + process.cwd().replaceAll('\\', '/') + '/ein-feld.html?s
 let fehler = 0; const pruefe = (ok, was) => { if (!ok) { fehler++; console.log('FEHLER', was); } };
 pruefe(Math.abs(Z.hektar(0) - 4.0) < .05 && Math.abs(Z.hektar(1) - 19.6) < .05, 'Hektar'); pruefe(Z.satt(1) === 51 && Z.satt(0) === 249, 'versorgt'); pruefe(Z.hektar(2 / 7) < 10, 'fünf von sieben Tagen passt auf zehn Felder');
 console.log('Tofu', Z.bilanz({ art: 'tofu', e2: 'hacken' }), 'Schwein', Z.bilanz({ art: 'schwein', e1: 'roden', e2: 'alles' }), 'wenig', Z.bilanz({ art: 'schwein', e1: 'weniger', e2: 'lager' }), 'Wasser', Z.SCHWEIN.eutro / Z.TOFU.eutro);
+/** Kein Bild darf zu großen Teilen schwarz sein (kaputtes Licht fällt sonst nicht auf) */
+const hell = async (s, png, was) => { const k = await s.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 80; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 60, 80); const a = x.getImageData(0, 0, 60, 80).data; let n = 0; for (let j = 0; j < a.length; j += 4) if (a[j] + a[j + 1] + a[j + 2] < 12) n++; return n / 4800; }, png.toString('base64')); pruefe(k < .1, `${was}: ${Math.round(k * 100)} % schwarz`); };
 const br = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const G = { hoch: [390, 844, 'de-DE', true], klein: [360, 640, 'en-GB', true], breit: [1440, 860, 'de-DE', false], quer: [844, 390, 'de-DE', true] };
 const wege = [['hoch', 'schwein', 'roden', 'alles'], ['hoch', 'tofu', 'wald', 'hacken'], ['klein', 'schwein', 'weniger', 'lager'], ['breit', 'tofu', 'verkaufen', 'spritzen'], ['quer', 'schwein', 'import', 'lager']];
 async function spiele([g, art, e1, e2], nr) {
   const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `${nr}-${g}-${art}-${e1}`;
   s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log(n, m.type(), m.text().slice(0, 200)); });
-  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
   await s.goto(url); await bild('0start', 1200); await passt('start'); await s.click('#los'); await s.waitForTimeout(1000);
   if (nr === 0) { // mit dem Zeiger über die Felder streichen
@@ -22,7 +24,7 @@ async function spiele([g, art, e1, e2], nr) {
     await bild('1saat', 60);
   } else await s.click('#alle');
   await s.waitForSelector('#w-' + art); await bild('2ernte'); await passt('ernte'); await s.click('#w-' + art);
-  if (art === 'schwein') { await s.waitForSelector('#abholen'); await bild('2abholen', 300); await passt('abholen'); await s.click('#abholen'); }
+  if (art === 'schwein') { await s.waitForSelector('#abholen'); await bild('2abholen', 300); await passt('abholen'); await s.click('#abholen'); await bild('2tor', 3500); await s.waitForSelector('#still', { timeout: 60000 }); await bild('2still'); await passt('still'); await s.click('#still'); await bild('2wagen', 3500); }
   await s.waitForSelector('#w-' + e1, { timeout: 60000 }); await bild('3erstes'); await passt('erstes'); await s.click('#w-' + e1);
   await s.waitForSelector('#w-' + e2); await bild('4zweites', 6500); await passt('zweites'); await s.click('#w-' + e2);
   await s.waitForSelector('#teilen', { timeout: 20000 }); await bild('5ende', 5500); await passt('ende');
@@ -40,7 +42,7 @@ const fluesse = [['hoch', 400, 'trotzdem', 'rand', 'filter', 400], ['hoch', 0, '
 async function fluss([g, tiere, e1, e2, e3, amEnde], nr) {
   const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `f${nr}-${g}-${tiere}-${e1}`;
   s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); });
-  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
   if (nr === 0) { await s.goto(url); await s.waitForTimeout(600); await s.click('nav a[href="#fluss"]'); } else await s.goto(url + '#fluss');
   await bild('0start', 1000); await passt('start'); await s.click('#los');
@@ -62,7 +64,7 @@ const sommerwege = [['hoch', 12, 'klima', 'kanal', 48], ['hoch', 0, 'bus', 'muld
 async function sommer([g, grau, e1, e2, amEnde], nr) {
   const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `s${nr}-${g}-${grau}-${e1}`;
   s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
-  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
   await s.goto(url + '#sommer'); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#bauen'); await s.waitForTimeout(1200); await passt('malen');
   if (grau && grau < 12) for (let i = 0; i < grau; i++) { const [x, y] = await s.evaluate(i => window.__feld.bild(i), i); await s.mouse.move(x, y); await s.mouse.down(); await s.mouse.up(); }
@@ -82,13 +84,13 @@ const eiwege = [['hoch', 'toeten', 'neue', 'ausland'], ['hoch', 'keine', null, '
 async function ei([g, a, b, c], nr) {
   const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `e${nr}-${g}-${a}-${b}`;
   s.setDefaultTimeout(60000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
-  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
   await s.goto(url + '#ei'); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#alle'); await s.waitForTimeout(2200); await passt('brut');
-  for (let alt = '', i = 0; i < 40; i++) { const neu = String(await s.evaluate(() => window.__feld.bild(5).map(Math.round))); if (neu === alt) break; alt = neu; await s.waitForTimeout(400); }   // bis die Kamera steht
+  for (let alt = '', gleich = 0, i = 0; i < 60; i++) { const neu = String(await s.evaluate(() => window.__feld.bild(5).map(Math.round))); gleich = neu === alt ? gleich + 1 : 0; if (gleich > 2) break; alt = neu; await s.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await s.waitForTimeout(300); }   // bis die Kamera steht
   if (nr === 0) for (let i = 0; i < 12; i++) { const [x, y] = await s.evaluate(i => window.__feld.bild(i), i); await s.mouse.click(x, y); } else await s.click('#alle');
   await s.waitForSelector('#w-' + a); await bild('1brueder'); await passt('brueder'); await s.click('#w-' + a);
-  if (a === 'toeten') { await s.waitForSelector('#still'); await bild('2still'); await passt('still'); await s.click('#still'); }
+  if (a === 'toeten') { await bild('2band', 3500); await s.waitForSelector('#still'); await bild('2still'); await passt('still'); await s.click('#still'); }
   if (b) { await s.waitForSelector('#w-' + b); await bild('3alt'); await passt('alt'); await s.click('#w-' + b); }
   if (c) { await s.waitForSelector('#w-' + c); await bild('4spaeter'); await passt('später'); await s.click('#w-' + c); }
   await s.waitForSelector('#teilen'); await bild('5ende', 1500); await passt('ende');

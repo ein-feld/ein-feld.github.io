@@ -2,7 +2,7 @@ export const TEXTE = {
 de: {
   kapitel: 'Kapitel', naechstes: n => `Weiter: ${n}`, namen: { feld: 'Ein Feld', fluss: 'Ein Fluss', sommer: 'Ein Sommer', ei: 'Ein Ei' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
   titel: 'Ein Feld', unter: 'Ein Dorf, zehn Felder, eine Entscheidung. Was wird in zehn Jahren daraus?',
-  los: 'Losspielen', dauer: 'Dauert etwa zwei Minuten', ton: 'Ton', tonAus: 'Ton ist aus',
+  los: 'Losspielen', dauer: 'Dauert etwa zwei Minuten', hinweis: 'Zeigt, wie Tiere getötet werden.', ton: 'Ton', tonAus: 'Ton ist aus',
   saeen: 'Säe die Sojabohnen', saeenText: 'Streich mit dem Finger oder der Maus über die braunen Felder.', saeenAlle: 'Alle Felder säen',
   ernte: 'Die Ernte ist da', ernteText: 'Zehn Hektar Soja. Davon sollen die 100 Menschen im Dorf ihr Eiweiß bekommen. Was machst du aus den Bohnen?',
   tofu: 'Tofu', tofuText: 'Die Menschen essen die Bohnen selbst.', schwein: 'Schweinefleisch', schweinText: 'Die Bohnen werden Futter, die Menschen essen das Fleisch.',
@@ -10,6 +10,7 @@ de: {
   t1: 'Du hast Felder übrig', t1Text: 'Für alle 100 Menschen reichen vier Felder. Was passiert mit den anderen sechs?',
   wald: 'Wald wachsen lassen', waldText: 'Kein Gewinn, aber Platz für Tiere.', verkaufen: 'Weiter Soja anbauen', verkaufenText: 'Das reicht für 149 Menschen in anderen Dörfern.',
   abholen: 'Der Lastwagen kommt', abholenText: 'Die Schweine sind jetzt etwa sechs Monate alt und schwer genug. Heute werden die ersten abgeholt.', getoetet: 'geschlachtet',
+  still: 'Es ist still', stillText: 'In Deutschland werden Schweine meist mit CO₂ betäubt. Das Gas brennt in den Atemwegen, sie ringen nach Luft und versuchen zu fliehen. Es dauert <b>21 bis 60 Sekunden</b>, bis sie nichts mehr spüren. Dann sticht man ihnen die Halsadern auf.',
   schlacht: 'Ein Mastschwein wird etwa <b>sechs Monate</b> alt. In Deutschland werden im Schnitt rund <b>123.000 Schweine am Tag</b> geschlachtet.',
   s1: 'Das Futter reicht nicht', s1Text: 'Schweine fressen viel mehr, als sie an Fleisch liefern. Zehn Felder versorgen nur 51 von 100 Menschen.',
   roden: 'Wald roden', rodenText: 'Zehn neue Felder, direkt nebenan.', import: 'Futter kaufen', importText: 'Der Wald bleibt. Die Felder liegen dann woanders.',
@@ -35,12 +36,13 @@ de: {
 <p>Vereinfacht: Jeder Mensch bekommt 50 g Eiweiß am Tag, und alles davon kommt aus Tofu oder Schweinefleisch. In Wirklichkeit essen wir gemischter, und Schweine fressen nicht nur Soja.</p>
 <p>Der Zustand des Flusses ist ein Spielwert. Echt ist die Richtung: Schweinefleisch belastet Gewässer je Eiweiß im Schnitt rund zwölfmal so stark mit Nährstoffen wie Tofu.</p>
 <p>Schweine: 95,8 kg Schlachtgewicht, aus <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/02/PD26_049_413.html" target="_blank" rel="noopener">Destatis 2025</a> berechnet, ebenso die 123.000 Tiere am Tag (44,9 Millionen im Jahr). Schlachtreif nach etwa sechs Monaten: <a href="https://www.landwirtschaft.de/fileadmin/SITE_MASTER/content/Bilder/Presse/Factsheet_Tierwohl_Zahlen_Daten_Fakten.pdf" target="_blank" rel="noopener">Bundesinformationszentrum Landwirtschaft</a>. Auto: 164 g je Person und km bei 1,4 Personen, <a href="https://www.umweltbundesamt.de/themen/verkehr/emissionsdaten" target="_blank" rel="noopener">Umweltbundesamt 2024</a>.</p>
+<p>Betäubung: In Deutschland wird vor allem CO₂ genutzt, mit Atemnot von bis zu 20 Sekunden (<a href="https://dserver.bundestag.de/btd/19/184/1918437.pdf" target="_blank" rel="noopener">Bundestagsdrucksache 19/18437</a>). Bis zur Bewusstlosigkeit vergehen 21 bis 60 Sekunden, mit Schmerz, Atemnot, Angst und Fluchtversuchen (<a href="https://www.gov.uk/government/publications/opinion-on-carbon-dioxide-gas-stunning-of-pigs-and-alternative-methods/opinion-on-the-welfare-impacts-on-pigs-of-high-concentration-co2-gas-stunning-and-of-potential-alternative-stunning-methods" target="_blank" rel="noopener">Animal Welfare Committee, 2025</a>). Andere Schlachthöfe betäuben mit Strom. Im Spiel ist die Zeit verkürzt.</p>
 <p>Wer ganz vegan isst, braucht zusätzlich Vitamin B12.</p>`,
 },
 en: {
   kapitel: 'Chapters', naechstes: n => `Next: ${n}`, namen: { feld: 'One Field', fluss: 'One River', sommer: 'One Summer', ei: 'One Egg' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
   titel: 'One Field', unter: 'One village, ten fields, one decision. What will it look like in ten years?',
-  los: 'Play', dauer: 'Takes about two minutes', ton: 'Sound', tonAus: 'Sound is off',
+  los: 'Play', dauer: 'Takes about two minutes', hinweis: 'Shows animals being killed.', ton: 'Sound', tonAus: 'Sound is off',
   saeen: 'Sow the soybeans', saeenText: 'Swipe across the brown fields with your finger or mouse.', saeenAlle: 'Sow all fields',
   ernte: 'Harvest time', ernteText: 'Ten hectares of soy. They should provide the protein for all 100 people in the village. What will you make from the beans?',
   tofu: 'Tofu', tofuText: 'People eat the beans themselves.', schwein: 'Pork', schweinText: 'The beans become feed, and people eat the meat.',
@@ -48,6 +50,7 @@ en: {
   t1: 'You have fields to spare', t1Text: 'Four fields are enough for all 100 people. What happens to the other six?',
   wald: 'Let a forest grow', waldText: 'No profit, but room for wildlife.', verkaufen: 'Keep growing soy', verkaufenText: 'Enough for 149 people in other villages.',
   abholen: 'The truck is here', abholenText: 'The pigs are about six months old now and heavy enough. The first ones are being collected today.', getoetet: 'slaughtered',
+  still: 'It is quiet', stillText: 'In Germany, pigs are mostly stunned with CO₂. The gas burns their airways, they gasp for air and try to escape. It takes <b>21 to 60 seconds</b> until they feel nothing. Then their throats are cut.',
   schlacht: 'A pig raised for meat lives for about <b>six months</b>. In Germany, around <b>123,000 pigs a day</b> are slaughtered on average.',
   s1: 'There is not enough feed', s1Text: 'Pigs eat far more than they give back as meat. Ten fields provide for only 51 of 100 people.',
   roden: 'Clear the forest', rodenText: 'Ten new fields, right next door.', import: 'Buy feed', importText: 'The forest stays. The fields are somewhere else.',
@@ -73,5 +76,6 @@ en: {
 <p>Simplified: everyone gets 50 g of protein a day, all of it from tofu or pork. In reality our diets are more varied, and pigs do not eat only soy.</p>
 <p>The state of the river is a game value. The direction is real: per unit of protein, pork causes about twelve times as much nutrient pollution of water as tofu on average.</p>
 <p>Pigs: 95.8 kg carcass weight, calculated from <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/02/PD26_049_413.html" target="_blank" rel="noopener">Destatis 2025</a>, as are the 123,000 animals a day (44.9 million a year). Ready for slaughter after about six months: <a href="https://www.landwirtschaft.de/fileadmin/SITE_MASTER/content/Bilder/Presse/Factsheet_Tierwohl_Zahlen_Daten_Fakten.pdf" target="_blank" rel="noopener">German Federal Information Centre for Agriculture</a>. Car: 164 g per person and km with 1.4 people, <a href="https://www.umweltbundesamt.de/themen/verkehr/emissionsdaten" target="_blank" rel="noopener">German Environment Agency 2024</a>.</p>
+<p>Stunning: Germany mainly uses CO₂, with up to 20 seconds of breathlessness (<a href="https://dserver.bundestag.de/btd/19/184/1918437.pdf" target="_blank" rel="noopener">Bundestag paper 19/18437</a>). Loss of consciousness takes 21 to 60 seconds, with pain, respiratory distress, fear and escape attempts (<a href="https://www.gov.uk/government/publications/opinion-on-carbon-dioxide-gas-stunning-of-pigs-and-alternative-methods/opinion-on-the-welfare-impacts-on-pigs-of-high-concentration-co2-gas-stunning-and-of-potential-alternative-stunning-methods" target="_blank" rel="noopener">Animal Welfare Committee, 2025</a>). Other slaughterhouses stun with electricity. The game shortens the time.</p>
 <p>If you eat fully vegan, you also need vitamin B12.</p>`,
 } };
