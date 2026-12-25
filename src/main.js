@@ -47,8 +47,8 @@ const sonne = new THREE.DirectionalLight(0xffd9a0, 3.7); sonne.position.set(-11,
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .03; sonne.shadow.radius = 2.2;
 szene.add(sonne); const himmel = wolken(); szene.add(himmel);
 kunst = maler(renderer, szene, kamera); 
-// Handys und Tablets beginnen ohne weiche Eckenschatten: weniger Speicher und Last, die Grafik ist dort schon abgestürzt. ?einfach=0 zeigt sie trotzdem
-const einfach = new URLSearchParams(location.search).get('einfach'); kunst.stufe = einfach !== null ? (einfach === '0' ? 0 : +einfach || 1) : matchMedia('(pointer:coarse)').matches ? 1 : 0; if (kunst.stufe > 1) sonne.shadow.mapSize.set(1024, 1024);
+// Alle beginnen mit voller Grafik, sparen() nimmt bei Bedarf etwas weg. ?einfach=1 oder 2 erzwingt eine Sparstufe
+const einfach = new URLSearchParams(location.search).get('einfach'); kunst.stufe = einfach !== null ? (einfach === '0' ? 0 : +einfach || 1) : 0; if (kunst.stufe > 1) sonne.shadow.mapSize.set(1024, 1024);
 const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
 let dunkel = 0;
 /** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
