@@ -25,6 +25,7 @@ const DA = (() => { // Satteldach: Breite, Höhe und Tiefe 1
   const s = new THREE.Shape([new THREE.Vector2(-.5, 0), new THREE.Vector2(.5, 0), new THREE.Vector2(0, 1)]);
   return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5);
 })();
+for (const g of [K, Z, KE, I, KU, DA]) g.userData.geteilt = true;
 const netz = teile => { const m = new THREE.Mesh(mergeGeometries(teile), mat); m.castShadow = m.receiveShadow = true; return m; };
 
 function baum(r, x, z, g = 1) {
@@ -38,6 +39,7 @@ const MACHE = {
   acker(r) { const t = [boden(F.erde)]; for (let i = 0; i < 6; i++) t.push(teil(K, F.erde2, -.78 + i * .312, .09, 0, 0, .12, .05, T - .16)); return t; },
   soja(r) { const t = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const g = .24 + r() * .09; t.push(teil(I, r() < .5 ? F.soja : F.soja2, -.78 + i * .312, .13 + g * .4, -1 + j * .285, r() * 3, g, g * 1.15, g)); } return t; },
   wald(r) { const t = [boden(F.gras2)]; for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(...baum(r, x + (r() - .5) * .2, z + (r() - .5) * .2)); return t; },
+  korn(r) { const t = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 10; j++) { const h = .3 + r() * .1; t.push(teil(KE, r() < .5 ? 0xe3bd55 : 0xd2a63f, -.82 + i * .235, .08 + h / 2, -1.05 + j * .235, r() * 3, .19, h, .19)); } return t; },
   stumpf(r) { const t = []; for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(teil(Z, F.stumpf, x, .15, z, 0, .2, .14, .2)); return t; },
 };
 export const flussX = z => 1.35 + .65 * Math.sin(z * .36);
@@ -59,17 +61,19 @@ const menschGeo = f => mergeGeometries([teil(Z, f, 0, .15, 0, 0, .15, .22, .11),
 const fischGeo = () => mergeGeometries([teil(KU, 0xf0924c, 0, 0, 0, 0, .1, .15, .32), teil(KE, 0xe07a35, 0, 0, -.2, 0, .05, .16, .15, Math.PI / 2)]);
 
 export class Welt {
-  constructor() {
+  constructor({ frucht = 'soja', brunnen = false } = {}) {
+    this.frucht = frucht; this.nitrat = 12; this.regnet = 0; this.nass = 0; this.pumpt = 0;
     this.g = new THREE.Group(); this.tw = []; this.zeit = 0; this.fluss = 80; this.flussZiel = 80; this.schweine = 0; this.klang = null;
     const r = zufall(4711);
     this._boden(r); this._dorf(r); this._wasser(r);
     this.kacheln = PLATZ.map(([x, z], i) => {
       const k = { nr: i, x, z, art: null, netze: {} };
       const rr = zufall(100 + i * 37);
-      for (const a of ['acker', 'soja', 'wald', 'stumpf']) { const m = netz(MACHE[a](rr)); m.position.set(x, 0, z); m.scale.y = .001; m.visible = false; m.userData.kachel = i; k.netze[a] = m; this.g.add(m); }
-      this.zeige(k, i < FELDER ? ['acker'] : ['wald'], 0);
+      for (const a of ['acker', frucht, 'wald', 'stumpf']) { const m = netz(MACHE[a](rr)); m.position.set(x, 0, z); m.scale.y = .001; m.visible = false; m.userData.kachel = i; k.netze[a] = m; this.g.add(m); }
+      this.zeige(k, i < FELDER ? (brunnen ? ['acker', frucht] : ['acker']) : ['wald'], 0);
       return k;
     });
+    if (brunnen) this._brunnen();
   }
   _boden(r) {
     const t = [teil(K, F.erde, 0, -.62, 0, 0, LX * 2, .9, LZ * 2), teil(K, F.erde2, 0, -1.35, 0, 0, LX * 2 - .5, .6, LZ * 2 - .5)];
@@ -123,12 +127,42 @@ export class Welt {
       this.sta = this._bau([teil(K, F.dach2, 0, .5, -.5, 0, 1.7, 1, 1.9), teil(DA, F.dunkel, 0, 1, -.5, 0, 1.95, .6, 2.1), teil(K, F.wand, 0, .4, .46, 0, .7, .8, .04), teil(Z, F.metall, -.55, .8, -1.9, 0, .6, 1.6, .6), teil(KE, F.metall, -.55, 1.7, -1.9, 0, .62, .3, .62),
         teil(K, 0xa9805a, 0, .02, 1.45, 0, 1.75, .05, 1.8), ...[-.86, .86].map(x => teil(K, F.wand2, x, .22, 1.45, 0, .05, .07, 1.8)), teil(K, F.wand2, 0, .22, 2.35, 0, 1.75, .07, .05), ...[[-.86, .6], [.86, .6], [-.86, 2.35], [.86, 2.35], [0, 2.35]].map(([x, z]) => teil(K, F.wand2, x, .17, z, 0, .07, .32, .07))], 3.35, -2.9);
       this.sauen = []; this.sgeo = schweinGeo();
-      this._bau([teil(Z, F.metall, 0, .17, 0, 0, 1, .34, 1), teil(Z, F.guelle, 0, .345, 0, 0, .86, .02, .86)], 2.75, -5.75);
+      this.becken = this._bau([teil(Z, F.metall, 0, .17, 0, 0, 1, .34, 1), teil(Z, F.guelle, 0, .345, 0, 0, .86, .02, .86)], 2.75, -5.75);
     }
     while (this.sauen.length < n) { const m = new THREE.Mesh(this.sgeo, mat); m.castShadow = true; m.userData = { x: 3.35 + (r() - .5) * 1.3, z: -1.45 + (r() - .5) * 1.4, a: r() * 6, p: r() * 9, schwein: this.sauen.length, hopp: 0 }; m.scale.setScalar(.001); this.g.add(m); this.sauen.push(m); this.tween(.5, t => m.scale.setScalar(Math.max(.001, feder(t))), this.sauen.length * .09); }
   }
   zweiterStall() { if (this.st2) return; this.st2 = this._bau([teil(K, F.dach2, 0, .5, 0, 0, 1.5, 1, 2.4), teil(DA, F.dunkel, 0, 1, 0, 0, 1.75, .6, 2.6), teil(K, F.wand, -.76, .4, 0, 0, .04, .8, .8)], 6.15, -3.3); }
   lager() { this._bau([teil(Z, F.metall, 0, .45, 0, 0, 1.5, .9, 1.5), teil(KE, F.wand3, 0, 1.05, 0, 0, 1.6, .35, 1.6)], 6.1, -5.6); }
+  _brunnen() {
+    this.g.add(Object.assign(netz([teil(Z, F.metall, 0, .2, 0, 0, .62, .4, .62), teil(Z, F.blau, 0, .405, 0, 0, .46, .02, .46), teil(K, F.holz, -.27, .5, 0, 0, .07, .95, .07), teil(K, F.holz, .27, .5, 0, 0, .07, .95, .07), teil(DA, F.dach, 0, .95, 0, 0, .95, .32, .8)])));
+    this.g.children.at(-1).position.set(5.65, 0, 1.25);
+    this.hebel = netz([teil(K, F.dunkel, .22, 0, 0, 0, .5, .05, .05), teil(K, F.dunkel, .46, -.07, 0, 0, .05, .16, .05)]); this.hebel.position.set(5.92, .62, 1.25); this.g.add(this.hebel);
+    // Grundwasser als Schicht im Boden, am Rand der Insel zu sehen
+    this.gwmat = new THREE.MeshStandardMaterial({ color: 0x4fb3d9, roughness: .5 });
+    const gw = new THREE.Mesh(K, this.gwmat); gw.scale.set(LX * 2 + .05, .34, LZ * 2 + .05); gw.position.y = -.72; this.g.add(gw);
+    const r = zufall(31), gm = new THREE.MeshStandardMaterial({ color: F.guelle, roughness: 1 });
+    this.flecken = Array.from({ length: 20 }, (_, i) => { const z = -8 + r() * 16.4, m = new THREE.Mesh(new THREE.CircleGeometry(.5, 8).rotateX(-Math.PI / 2), gm), s = .3 + r() * .4; m.position.set(-.75 + (flussX(z) + .1) * r() * .5, .016 + i * .0006, z); m.userData = { i, s, a: 0 }; m.receiveShadow = true; m.scale.setScalar(.001); this.g.add(m); return m; });
+    this.fleck = 0;
+    this.tropfen = new THREE.InstancedMesh(new THREE.BoxGeometry(.03, .5, .03), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .65 }), 220); this.tropfen.frustumCulled = false; this.tropfen.visible = false;
+    this.tp = Array.from({ length: 220 }, () => [(r() - .5) * LX * 2, r() * 7, (r() - .5) * LZ * 2]); this.g.add(this.tropfen);
+  }
+  /** Ställe und Tiere so groß, wie es zur Zahl passt; auch wieder kleiner */
+  schweineZahl(n) {
+    const zeig = (m, an) => { if (m) { m.userData.ziel = an ? 1 : 0; m.userData.gr ??= 0; } };   // die Größe führt schritt() nach, so bleibt nichts stehen, wenn der Regler schnell wandert
+    const c = n ? Math.max(1, Math.min(14, Math.ceil(n / 28))) : 0;
+    if (n && !this.sta) this.stall(0);
+    if (n > 170 && !this.st2) this.zweiterStall();
+    if (n > 380 && !this.st3) this.st3 = this._bau([teil(K, F.dach2, 0, .5, 0, 0, 1.5, 1, 2.2), teil(DA, F.dunkel, 0, 1, 0, 0, 1.75, .6, 2.4), teil(K, F.wand, -.76, .4, 0, 0, .04, .8, .8)], 6.15, -6.1);
+    if (this.sauen) this.stall(c);
+    zeig(this.sta, n > 0); zeig(this.becken, n > 0); zeig(this.st2, n > 170); zeig(this.st3, n > 380); this.sauen?.forEach((m, i) => zeig(m, i < c));
+  }
+  guelleflecken(k) { this.fleck = Math.min(1, k); }
+  uferstreifen() {
+    if (this.ufer) return; const r = zufall(77), t = [];
+    for (let z = -8.8; z < 9; z += .62) { if (Math.abs(z - 1.3) < .6) continue; const x = flussX(z) - 1.28 + (r() - .5) * .2; if (r() < .35) t.push(...baum(r, x, z, .5)); else { const g = .38 + r() * .2; t.push(teil(I, r() < .5 ? F.laub3 : F.laub2, x, g * .4, z, r() * 3, g, g, g)); } t.push(teil(I, [0xf2d14b, 0xe58aa8, 0xffffff][Math.floor(r() * 3)], x - .28, .13, z + .3, 0, .1, .1, .1)); }
+    const m = this.ufer = netz(t); m.scale.y = .001; this.g.add(m); this.tween(1.4, v => m.scale.y = Math.max(.001, feder(v)));
+  }
+  wasserwerk() { if (this.werk) return; this.werk = this._bau([teil(K, F.wand3, 0, .3, 0, 0, .8, .6, .7), teil(K, F.dach3, 0, .63, 0, 0, .9, .08, .8), teil(Z, F.metall, .1, .3, -.65, 0, .5, .6, .5), teil(K, F.blau, -.41, .35, 0, 0, .03, .22, .3)], 6.55, .85); }
   /** welche Netze auf einer Kachel stehen, wächst weich ein */
   zeige(k, arten, dauer = .7, verzug = 0) {
     k.art = arten.at(-1);
@@ -140,12 +174,12 @@ export class Welt {
       this.tween(dauer, t => { m.visible = an || t < 1; m.scale.y = Math.max(.001, an ? von + (feder(t) - 0) * (1 - von) : von * (1 - t)); }, verzug);
     }
   }
-  saee(i, dauer = .8, verzug = 0) { this.zeige(this.kacheln[i], ['acker', 'soja'], dauer, verzug); }
+  saee(i, dauer = .8, verzug = 0) { this.zeige(this.kacheln[i], ['acker', this.frucht], dauer, verzug); }
   waldAuf(i, verzug = 0) { this.zeige(this.kacheln[i], ['wald'], 2.4, verzug); }
   rode(i, verzug = 0) {
     const k = this.kacheln[i]; this.zeige(k, ['acker', 'stumpf'], .5, verzug);
     this.tween(.01, () => this.klang?.('baum'), verzug);
-    this.tween(.01, () => this.zeige(k, ['acker', 'soja'], .9), verzug + 1.6);
+    this.tween(.01, () => this.zeige(k, ['acker', this.frucht], .9), verzug + 1.6);
   }
   tween(d, f, verzug = 0) { this.tw.push({ d: Math.max(d, .001), f, t: -verzug }); }
   /** alles bis zum Ende vorspulen, für das zweite Dorf */
@@ -166,6 +200,14 @@ export class Welt {
     });
     for (const m of this.leute) { const u = m.userData; u.z += u.v * dt; if (u.z > 8.6 || u.z < 1.9) u.v *= -1; m.position.set(u.x, .04 + Math.abs(Math.sin(z * 5 + u.p)) * .03, u.z); m.rotation.y = u.v > 0 ? 0 : Math.PI; }
     for (const m of this.sauen ?? []) { const u = m.userData; u.hopp = Math.max(0, u.hopp - dt * 2.2); m.position.set(u.x + Math.sin(z * .3 + u.p) * .1, .04 + Math.sin(u.hopp * Math.PI) * .45, u.z + Math.cos(z * .25 + u.p) * .1); m.rotation.y = u.a + Math.sin(z * .4 + u.p) * .5; }
+    if (this.gwmat) {
+      for (const m of [this.sta, this.becken, this.st2, this.st3, ...(this.sauen ?? [])]) if (m?.userData.ziel != null) { const u = m.userData; u.gr += (u.ziel - u.gr) * Math.min(1, dt * 9); m.visible = u.gr > .02; m.scale.setScalar(Math.max(.001, u.gr)); }
+      this.gwmat.color.setHex(0x4fb3d9).lerp(new THREE.Color(0xb0487c), Math.min(1, Math.max(0, (this.nitrat - 20) / 90)));
+      this.flecken.forEach(m => { const u = m.userData, ziel = this.fleck * 20 > u.i ? u.s : .001; u.a += (ziel - u.a) * Math.min(1, dt * 2); m.visible = u.a > .01; m.scale.setScalar(Math.max(.001, u.a)); });
+      this.pumpt = Math.max(0, this.pumpt - dt * 2.4); this.hebel.rotation.z = -Math.sin(this.pumpt * Math.PI) * .7;
+      this.nass += (this.regnet - this.nass) * Math.min(1, dt * 2.5); this.tropfen.visible = this.nass > .03; this.tropfen.material.opacity = .65 * this.nass;
+      if (this.tropfen.visible) { const m = new THREE.Matrix4(); this.tp.forEach((p, i) => { p[1] -= dt * 13; if (p[1] < 0) p[1] += 7; this.tropfen.setMatrixAt(i, m.makeTranslation(p[0], p[1], p[2])); }); this.tropfen.instanceMatrix.needsUpdate = true; }
+    }
     this.wagen.visible = this.wagenV > 0;
     if (this.wagenV) { const p = (z * this.wagenV) % (LZ * 2 + 5); const zz = -LZ + p; this.wagen.visible = p < LZ + .4; this.wagen.position.set(4.62, .04, zz); }
   }

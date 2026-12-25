@@ -13,4 +13,6 @@ await s.screenshot({ path: 'test/bilder/saat.png' }); for (const i of [3, 6, 7, 
 await s.click('#w-schwein'); await s.waitForSelector('#w-roden'); console.log('Spiel ms je Bild', await ms()); await s.click('#w-roden'); const t = Date.now();
 await s.waitForTimeout(2600); await s.screenshot({ path: 'test/bilder/roden.png' });
 await s.waitForSelector('#w-alles'); await s.click('#w-alles'); await s.waitForSelector('#teilen', { timeout: 40000 }); console.log('zehn Jahre', ((Date.now() - t) / 1000).toFixed(0), 's'); await s.waitForTimeout(800); console.log('Vergleich ms je Bild', await ms());
+await s.click('#weiter'); await s.click('#los'); for (let i = 0; i < 4; i++) { await s.click('#pumpe'); await s.waitForTimeout(150); }
+await s.waitForSelector('#tiere'); await s.locator('#tiere').fill('600'); await s.click('#nehmen'); await s.click('#w-trotzdem'); await s.waitForSelector('#w-streifen'); console.log('Fluss im Regen ms je Bild', await ms());
 await br.close();

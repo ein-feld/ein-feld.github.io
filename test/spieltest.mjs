@@ -34,5 +34,29 @@ async function spiele([g, art, e1, e2], nr) {
   if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
   await s.click('#sprache'); await passt('andere Sprache'); await s.click('#nochmal'); await s.waitForSelector('#alle'); pruefe((await s.evaluate(() => window.__feld.stand)).jahr === 0, n + ' Neustart'); await k.close();
 }
-const nur = process.argv[2]; await Promise.all(wege.map((w, i) => nur == null || nur == i ? spiele(w, i).catch(e => { fehler++; console.log('FEHLER', i, e.message.slice(0, 400)); }) : 0));
+// Kapitel 2: [Format, Schweine, erste, zweite, dritte Entscheidung (oder null), erwartete Schweine am Ende]
+const fluesse = [['hoch', 400, 'trotzdem', 'rand', 'filter', 400], ['hoch', 0, 'ablehnen', 'streifen', null, 0], ['klein', 600, 'trotzdem', 'streifen', 'runter', 170], ['breit', 100, 'annehmen', 'rand', null, 100], ['quer', 300, 'weg', 'streifen', null, 300], ['klein', 500, 'abgeben', 'rand', null, 170]];
+async function fluss([g, tiere, e1, e2, e3, amEnde], nr) {
+  const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `f${nr}-${g}-${tiere}-${e1}`;
+  s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); });
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
+  const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
+  if (nr === 0) { await s.goto(url); await s.waitForTimeout(600); await s.click('nav a[href="#fluss"]'); } else await s.goto(url + '#fluss');
+  await bild('0start', 1000); await passt('start'); await s.click('#los');
+  for (let i = 0; i < 4; i++) { await s.click('#pumpe'); if (i === 2) await bild('1pumpen', 250); }
+  await s.waitForSelector('#tiere'); await s.locator('#tiere').fill('600'); await s.waitForTimeout(300); await s.locator('#tiere').fill('0'); await s.waitForTimeout(60); await s.locator('#tiere').fill(String(tiere)); await bild('2stall', 1500); await passt('stall'); await s.click('#nehmen');
+  await s.waitForSelector('#w-' + e1); await bild('3gülle'); await passt('erstes'); await s.click('#w-' + e1);
+  await s.waitForSelector('#w-' + e2); await bild('4regen'); await passt('zweites'); await s.click('#w-' + e2);
+  if (e3) { await s.waitForSelector('#w-' + e3); await bild('5brunnen', 2500); await passt('drittes'); await s.click('#w-' + e3); }
+  await s.waitForSelector('#teilen', { timeout: 15000 }); await bild('6ende', 5000); await passt('ende');
+  const st = await s.evaluate(() => window.__feld.stand); pruefe(st.weg.n === amEnde, n + ' Schweine ' + st.weg.n); pruefe((st.nitrat > 50) === !!e3, n + ' Nitrat ' + st.nitrat); pruefe(!e3 || st.weg.e3 === e3, n + ' dritte Entscheidung');
+  if (!e3 && e1 !== 'abgeben') pruefe(Math.abs(st.nitrat - Z.simuliere({ n: tiere, e1, e2 })) < 1, `${n} Nitrat ${st.nitrat} statt ${Z.simuliere({ n: tiere, e1, e2 })}`);
+  pruefe(Math.abs(st.fluss - Z.flussGuete(st.weg)) < 5, n + ' Fluss ' + st.fluss); console.log(n, 'Nitrat', st.nitrat.toFixed(0), 'gegen', st.gx.toFixed(0), 'Fluss', st.fluss.toFixed(0));
+  await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('7unten', 300);
+  if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
+  await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#feld', n + ' nächstes Kapitel'); await k.close();
+}
+const nur = process.argv[2]; // feld oder fluss, ohne Angabe beides
+const lauf = (l, f) => Promise.all(l.map((w, i) => f(w, i).catch(e => { fehler++; console.log('FEHLER', f.name, i, e.message.slice(0, 400)); })));
+if (nur !== 'fluss') await lauf(wege, spiele); if (nur !== 'feld') await lauf(fluesse, fluss);
 await br.close(); console.log(fehler, 'Fehler'); process.exit(fehler ? 1 : 0);
