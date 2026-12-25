@@ -58,3 +58,19 @@ export const kuhglocke = (laut = 1) => { for (const [f, d, l] of [[587, .9, .06]
 /** Ein kurzer Schlag, dann fällt etwas Schweres */
 export const bolzen = () => { ton(1800, 0, .035, 'square', .12, 160); ton(130, 0, .12, 'triangle', .3, 45); };
 export const sturz = () => { ton(72, 0, .35, 'triangle', .34, 30); ton(110, .02, .1, 'square', .05, 50); };
+/** Marderhund: leises, hohes Fiepen */
+export const fiepen = (laut = 1) => { const f = 620 + Math.random() * 120; ton(f, 0, .22, 'triangle', .1 * laut, f * 1.35); ton(f * 1.25, .24, .34, 'triangle', .085 * laut, f * .8); };
+export const gitter = () => { for (const [f, t] of [[1240, 0], [1870, .02], [980, .09], [1510, .14]]) ton(f, t, .16, 'square', .022, f * .92); ton(160, 0, .1, 'triangle', .12, 90); };
+export const kratzen = () => { for (let i = 0; i < 6; i++) ton(2300 + Math.random() * 900, i * .055, .035, 'sawtooth', .022, 1500); };
+export const erde = () => { for (let i = 0; i < 4; i++) ton(210 + Math.random() * 60, i * .1, .07, 'triangle', .1, 90); };
+/** Strom: ein tiefes Brummen, d Sekunden lang */
+export const strom = (d = 1, laut = 1) => { ton(1500, 0, .03, 'square', .05 * laut, 300); ton(100, 0, d, 'sawtooth', .075 * laut, 97); ton(201, .01, d, 'square', .025 * laut, 198); };
+/** Wind: Rauschen, das an- und abschwillt */
+export function wind(d = 7) {
+  if (!ctx || aus) return;
+  const n = ctx.sampleRate * d, b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
+  const q = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime; q.buffer = b; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(330, t); f.frequency.linearRampToValueAtTime(620, t + d * .4); f.frequency.linearRampToValueAtTime(300, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + d * .4); g.gain.exponentialRampToValueAtTime(.0001, t + d); q.connect(f).connect(g).connect(ctx.destination); q.start();
+}
+/** Haare werden zur Seite gestrichen */
+export const streichen = () => { for (let i = 0; i < 3; i++) ton(900 + Math.random() * 500, i * .03, .06, 'sine', .018, 500); };

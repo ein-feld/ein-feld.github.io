@@ -8,11 +8,13 @@ import { sommer } from './sommer.js';
 import { ei } from './ei.js';
 import { milch } from './milch.js';
 import { schuhe } from './schuhe.js';
+import { kragen } from './kragen.js';
 import { FLUSS } from './texte-fluss.js';
 import { SOMMER } from './texte-sommer.js';
 import { EI } from './texte-ei.js';
 import { MILCH } from './texte-milch.js';
 import { SCHUHE } from './texte-schuhe.js';
+import { KRAGEN } from './texte-kragen.js';
 import * as Klang from './klang.js';
 import { TEXTE } from './texte.js';
 import { RECHT } from './recht.js';
@@ -158,21 +160,21 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
   });
 }
 const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { if (n !== nahZiel) lupe.zurueck = true; nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
-const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel), milch: milch(spiel), schuhe: schuhe(spiel) }, FOLGE = Object.keys(KAPITEL);
+const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel), milch: milch(spiel), schuhe: schuhe(spiel), kragen: kragen(spiel) }, FOLGE = Object.keys(KAPITEL);
 let kap, waermeZiel = 0;
-const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH, schuhe: SCHUHE };
+const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH, schuhe: SCHUHE, kragen: KRAGEN };
 const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] }); };
 function neu(vorschau = false) {
   runde++;
   for (const w of [welt, andere]) if (w) { szene.remove(w.g); w.g.traverse(o => { if (o.geometry !== undefined && !o.geometry.userData.geteilt) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
   andere = null; welt = kap.neu(vorschau); welt.klang = (n, ...a) => Klang[n]?.(...a); szene.add(welt.g);
-  jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0; nah = nahZiel = 0; rahmen.da = false; Object.assign(lupe, { z: 1, x: 0, y: 0, zurueck: false });
+  jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0; U.schnee.value = kap.id === 'kragen' ? 1 : 0; nah = nahZiel = 0; rahmen.da = false; Object.assign(lupe, { z: 1, x: 0, y: 0, zurueck: false });
   $('regler').hidden = $('schildL').hidden = $('schildR').hidden = $('werte').hidden = true;
 }
 function start() {
   const id = location.hash.slice(1); kap = KAPITEL[id] ?? KAPITEL.feld; texte(); knoepfe(); phase = 'start'; neu(true);
   zeige(() => {
-    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${['feld', 'ei', 'milch', 'schuhe'].includes(kap.id) ? `<br>${T.hinweis}` : ''}</p>
+    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${['feld', 'ei', 'milch', 'schuhe', 'kragen'].includes(kap.id) ? `<br>${T.hinweis}` : ''}</p>
     <nav aria-label="${T.kapitel}">${FOLGE.map((k, i) => `<a href="#${k}"${k === kap.id ? ' aria-current="page"' : ''}><small>${i + 1}</small> ${T.namen[k]}</a>`).join('')}</nav>${rechtLinks()}`);
     an('los', los);
   });

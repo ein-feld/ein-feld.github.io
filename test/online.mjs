@@ -11,7 +11,7 @@ const dienst = createServer(async (q, a) => {
 const ort = `http://127.0.0.1:${dienst.address().port}/ein-feld/`;
 let fehler = 0; const pruefe = (ok, was) => { if (!ok) { fehler++; console.log('FEHLER', was); } };
 const br = await chromium.launch({ channel: process.env.BROWSER || 'msedge', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const kapitel = ['feld', 'fluss', 'sommer', 'ei', 'milch', 'schuhe'];
+const kapitel = ['feld', 'fluss', 'sommer', 'ei', 'milch', 'schuhe', 'kragen'];
 for (const k of kapitel) {   // nacheinander: der Prozessor zeichnet hier selbst, zwei gleichzeitig sind nicht schneller
   const s = await (await br.newContext({ viewport: { width: 360, height: 640 }, locale: 'de-DE' })).newPage(), t = Date.now(); s.setDefaultTimeout(60000);
   s.on('pageerror', e => pruefe(false, `${k}: ${e.message}`)); s.on('console', m => { if (m.type() === 'error') pruefe(false, `${k}: ${m.text().slice(0, 300)}`); });

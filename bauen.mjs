@@ -18,7 +18,7 @@ await writeFile('ein-feld.html', aus);
 console.log('ein-feld.html', Math.round(aus.length / 1024), 'KB');
 if (process.argv[2] === 'online') {
   const adresse = (process.env.ADRESSE || 'http://localhost:8080').replace(/\/+$/, '') + '/';   // GitHub setzt die echte Adresse ein
-  const text = 'Kurzes Spiel über Felder, Fluss, Hitze, Eier und Milch. Du entscheidest und siehst, was daraus wird.';
+  const text = 'Kurzes Spiel über Felder, Fluss, Hitze, Eier, Milch, Leder und Pelz. Du entscheidest und siehst, was daraus wird.';
   const wer = await anschrift(); if (!wer) console.log('Hinweis: Impressum noch mit Platzhaltern');
   await rm('online', { recursive: true, force: true }); await mkdir('online');
   await writeFile('online/index.html', seite(`<link rel="icon" href="icon.svg" type="image/svg+xml">

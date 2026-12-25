@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const LX = 7.4, LZ = 9.5, RUND = 1.15, FLUSSBREITE = 1.75, WASSER = -.13;
 export const flussX = z => 1.35 + .65 * Math.sin(z * .36);
 export const zufall = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-export const U = { zeit: { value: 0 }, waerme: { value: 0 } };   // gemeinsame Uhr für Wind, Wasser und Wolkenschatten
+export const U = { zeit: { value: 0 }, waerme: { value: 0 }, schnee: { value: 0 } };   // gemeinsame Uhr für Wind, Wasser und Wolkenschatten
 
 const RAUSCHEN = `
 float hh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
@@ -18,11 +18,12 @@ const waermeZeile = heiss => `#include <opaque_fragment>
 /** Wind (Attribut weh; negative Werte sind keine Halme, sondern heiße Flächen fürs Wärmebild) und langsam ziehende Wolkenschatten in ein Standardmaterial einbauen */
 function lebendig(m, wind) {
   m.onBeforeCompile = s => {
-    s.uniforms.uZeit = U.zeit; s.uniforms.uWaerme = U.waerme;
-    s.vertexShader = 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + (wind ? 'attribute float weh,glatt; varying float vGlatt;' : '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${wind ? '\nvGlatt=glatt;' : ''}
-      vec3 ort=(modelMatrix*vec4(transformed,1.)).xyz; vOrt=ort.xz; vHeiss=${wind ? 'weh>0.?.12:weh<0.?-weh:.42' : '0.'};
+    s.uniforms.uZeit = U.zeit; s.uniforms.uWaerme = U.waerme; s.uniforms.uSchnee = U.schnee;
+    s.vertexShader = 'varying float vHeiss,vOben; varying vec2 vOrt; uniform float uZeit;' + (wind ? 'attribute float weh,glatt; varying float vGlatt;' : '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${wind ? '\nvGlatt=glatt;' : ''}
+      vec3 ort=(modelMatrix*vec4(transformed,1.)).xyz; vOrt=ort.xz; vOben=normalize(mat3(modelMatrix)*objectNormal).y; vHeiss=${wind ? 'weh>0.?.12:weh<0.?-weh:.42' : '0.'};
       ${wind ? 'float bo=sin(uZeit*1.5+ort.x*.55+ort.z*.4)+.45*sin(uZeit*3.7+ort.x*1.7); transformed.x+=bo*max(weh,0.); transformed.z+=bo*max(weh,0.)*.5;' : ''}`);
-    s.fragmentShader = (wind ? 'varying float vGlatt;' : '') + 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + RAUSCHEN + WAERME + '\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (wind ? '\nroughnessFactor=mix(roughnessFactor,.12,vGlatt);' : '')).replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = (wind ? 'varying float vGlatt;' : '') + 'varying float vHeiss,vOben; varying vec2 vOrt; uniform float uZeit,uSchnee;' + RAUSCHEN + WAERME + '\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (wind ? '\nroughnessFactor=mix(roughnessFactor,.12,max(vGlatt,0.));' : '')).replace('#include <color_fragment>', `#include <color_fragment>
+      if(uSchnee>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93),uSchnee*smoothstep(.3,.72,vOben+(rau(vOrt*5.)-.5)*.3)*${wind ? '.9*step(-.5,vGlatt)' : '(.72+.24*rau(vOrt*1.3))'});
       diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.82,.92),smoothstep(.56,.74,rau(vOrt*.17+vec2(uZeit*.045,-uZeit*.02))));`).replace('#include <opaque_fragment>', waermeZeile(wind ? 'vHeiss' : '.24+.36*smoothstep(-.12,.12,texture2D(map,vMapUv).r-texture2D(map,vMapUv).g)'));
   };
   m.customProgramCacheKey = () => 'lebendig' + wind;

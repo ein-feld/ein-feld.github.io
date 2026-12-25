@@ -136,9 +136,31 @@ async function schuhe([g, a, b], nr) {
   pruefe(Z.mitLeder(st.weg) !== Z.mitLeder(st.gegen) || !Z.mitLeder(st.gegen), n + ' Gegenwelt'); console.log(n, 'Paare', Math.round(st.x.paare), 'Häute', Math.round(st.x.haeute), 'Abwasser', Math.round(st.x.wasser), 'CO2', st.x.co2.toFixed(1), 'gegen', st.gx.co2.toFixed(1), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
   await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('6unten', 300);
   if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
+  await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#kragen', n + ' nächstes Kapitel'); await k.close();
+}
+const kragenwege = [['hoch', 'pelz', 'lassen'], ['hoch', 'ohne', 'pruefen'], ['klein', 'pelz', 'schluss'], ['breit', 'kunst', 'neu'], ['quer', 'pelz', 'groesser'], ['klein', 'kunst', 'ab'], ['klein', 'ohne', 'liegen']];
+async function kragen([g, a, b], nr) {
+  const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `k${nr}-${g}-${a}-${b}`;
+  s.setDefaultTimeout(40000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
+  const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
+  const da = async (id, b) => { await s.waitForSelector(id); await bild(b, 700); await passt(b); if (g !== 'quer') pruefe(await s.evaluate(() => { const k = document.getElementById('karte'); return k.scrollHeight <= k.clientHeight + 2; }), `${n} ${b}: Karte abgeschnitten`); };
+  const station = i => s.waitForFunction(i => window.__feld.stand.station === i && document.getElementById('vor'), i), ort = () => s.evaluate(() => window.__feld.bild(0));
+  await s.goto(url + '#kragen'); await bild('0start', 1000); await passt('start'); await s.click('#los');
+  await station(0); await da('#vor', '1kragen'); if (nr === 0) { const [x, y] = await ort(); await s.mouse.move(x - 15, y); await s.mouse.down(); for (let i = 0; i < 20; i++) await s.mouse.move(x + (i % 2 ? 15 : -15), y, { steps: 2 }); await s.mouse.up(); } else await s.click('#vor');
+  await station(1); await da('#vor', '2haut'); await s.click('#vor');
+  for (const i of [2, 3]) { await station(i); await da('#vor', i + 1 + 'ruf'); if (nr === 0) { const [x, y] = await ort(); await s.mouse.click(x, y); } else await s.click('#vor'); }
+  await da('#still', '5gitter'); await s.click('#still'); await da('#w-' + a, '6winter'); await s.click('#w-' + a);
+  if (a !== 'kunst') { await s.waitForSelector('#still'); await da('#still', '7karte'); await s.click('#still'); }
+  await da('#w-' + b, '8frage'); await s.click('#w-' + b); await s.waitForSelector('#teilen'); await bild('9ende', 1500); await passt('ende');
+  const st = await s.evaluate(() => window.__feld.stand), soll = Z.kragenVerlauf(st.weg); for (const f of ['kragen', 'tiere', 'wasser', 'co2']) pruefe(Math.abs(st.x[f] - soll[f]) < .2, `${n} ${f} ${st.x[f]} statt ${soll[f]}`);
+  pruefe(Z.mitPelz(st.weg) !== Z.mitPelz(st.gegen), n + ' Gegenwelt'); console.log(n, 'Kragen', Math.round(st.x.kragen), 'Tiere', Math.round(st.x.tiere), 'Wasser', Math.round(st.x.wasser), 'CO2', st.x.co2.toFixed(2), 'gegen', st.gx.co2.toFixed(2), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
+  await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('10unten', 300);
+  if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
   await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#feld', n + ' nächstes Kapitel'); await k.close();
 }
-const nur = process.argv[2]; // feld, fluss, sommer, ei, milch oder schuhe, ohne Angabe alles
-const lauf = (l, f) => Promise.all(l.map((w, i) => f(w, i).catch(e => { fehler++; console.log('FEHLER', f.name, i, e.message.slice(0, 400)); })));
-for (const [n, l, f] of [['feld', wege, spiele], ['fluss', fluesse, fluss], ['sommer', sommerwege, sommer], ['ei', eiwege, ei], ['milch', milchwege, milch], ['schuhe', schuhwege, schuhe]]) if (!nur || nur === n) await lauf(l, f);
+const nur = process.argv[2]; // feld, fluss, sommer, ei, milch, schuhe oder kragen, ohne Angabe alles
+const wahl = process.argv[3]?.split(',').map(Number); // z. B. „kragen 0,4“: nur diese Wege
+const lauf = (l, f) => Promise.all(l.map((w, i) => wahl && !wahl.includes(i) ? 0 : f(w, i).catch(e => { fehler++; console.log('FEHLER', f.name, i, e.message.slice(0, 400)); })));
+for (const [n, l, f] of [['feld', wege, spiele], ['fluss', fluesse, fluss], ['sommer', sommerwege, sommer], ['ei', eiwege, ei], ['milch', milchwege, milch], ['schuhe', schuhwege, schuhe], ['kragen', kragenwege, kragen]]) if (!nur || nur === n) await lauf(l, f);
 await br.close(); console.log(fehler, 'Fehler'); process.exit(fehler ? 1 : 0);

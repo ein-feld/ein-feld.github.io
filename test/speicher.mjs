@@ -1,6 +1,6 @@
 // Zählt, was auf der Grafikkarte liegen bleibt, wenn man Kapitel wechselt und neu startet. Darf nicht wachsen.
 import { chromium, devices } from 'playwright-core';
-const url = 'file:///' + process.cwd().replaceAll('\\', '/') + '/ein-feld.html?schnell', KAP = ['feld', 'fluss', 'sommer', 'ei', 'milch', 'schuhe'];
+const url = 'file:///' + process.cwd().replaceAll('\\', '/') + '/ein-feld.html?schnell', KAP = ['feld', 'fluss', 'sommer', 'ei', 'milch', 'schuhe', 'kragen'];
 const br = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), s = await (await br.newContext({ ...devices['Pixel 7'], locale: 'de-DE' })).newPage(); let fehler = 0;
 s.on('pageerror', e => { fehler++; console.log('FEHLER', e.message); });
 await s.addInitScript(() => { // mitzählen: Bytes in Texturen, Puffern und Renderbuffern

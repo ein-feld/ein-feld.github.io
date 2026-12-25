@@ -51,7 +51,7 @@ async function ablauf(PROBE, ALLE) {
   }
   await sag('Gerät', navigator.userAgent);
   if (ALLE) {   // Prüflauf: alle Kapitel, erst sparsam, dann mit voller Grafik
-    let gut = 0; const l = [['feld', 1], ...['feld', 'fluss', 'sommer', 'ei', 'milch', 'schuhe'].map(k => [k, 0])];
+    let gut = 0; const l = [['feld', 1], ...['feld', 'fluss', 'sommer', 'ei', 'milch', 'schuhe', 'kragen'].map(k => [k, 0])];
     for (const [k, e] of l) if (!(await lauf(`${k}, ${e ? 'sparsam' : 'volle Grafik'}`, {}, 9000, k, e)).weg) gut++;
     await sag('Fertig', `${gut} von ${l.length} laufen`); t.textContent = `Fertig, danke! ${gut} von ${l.length} laufen.`; return;
   }

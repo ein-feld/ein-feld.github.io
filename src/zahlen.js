@@ -160,3 +160,17 @@ export function schuhJahr(x, w, dj) {
 }
 export const schuhVerlauf = w => schuhJahr(schuhJahr(schuhStart(), { a: w.a }, SCHUH_ZEIT), w, 10 - SCHUH_ZEIT);
 export const gegenSchuh = w => w.a === 'flicken' ? { a: 'leder', b: 'lassen' } : { a: 'flicken', b: 'gebraucht' };
+
+// ---------- Ein Kragen ----------
+// Je Kapuzenbesatz: Marderhund 27,32 kg CO₂ und 3.200 l Wasser, Acryl 1,42 kg und 34 l (Foodsteps für Humane Society International/UK 2023).
+// Annahmen: jeder Mensch kauft alle fünf Jahre eine Winterjacke, ein Fell reicht für zwei Kragen. Gerechnet ist nur der Kragen, nicht die Jacke.
+export const KRAGEN_ZEIT = 3, BESATZ = { pelz: { co2: 27.32, wasser: 3.2 }, kunst: { co2: 1.42, wasser: .034 } }, JACKEN = MENSCHEN / 5, FELL_KRAGEN = 2;
+export const mitPelz = w => w.a === 'pelz' && w.b !== 'schluss';
+export const mitKunst = w => w.a === 'kunst' && w.b !== 'ab';
+export const kragenStart = () => ({ kragen: 0, tiere: 0, wasser: 0, co2: 0 });
+export function kragenJahr(x, w, dj) {
+  const b = mitPelz(w) ? BESATZ.pelz : mitKunst(w) ? BESATZ.kunst : null, n = b ? JACKEN * dj : 0;
+  return { kragen: x.kragen + n, tiere: x.tiere + (mitPelz(w) ? n / FELL_KRAGEN : 0), wasser: x.wasser + (b ? n * b.wasser : 0), co2: x.co2 + (b ? n * b.co2 / 1000 : 0) };
+}
+export const kragenVerlauf = w => kragenJahr(kragenJahr(kragenStart(), { a: w.a }, KRAGEN_ZEIT), w, 10 - KRAGEN_ZEIT);
+export const gegenKragen = w => mitPelz(w) ? { a: 'ohne', b: 'liegen' } : { a: 'pelz', b: 'lassen' };
