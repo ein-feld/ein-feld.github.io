@@ -46,7 +46,9 @@ szene.environment = himmelslicht(renderer); const halbkugel = new THREE.Hemisphe
 const sonne = new THREE.DirectionalLight(0xffd9a0, 3.7); sonne.position.set(-11, 13, 6); sonne.castShadow = true;
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .03; sonne.shadow.radius = 2.2;
 szene.add(sonne); const himmel = wolken(); szene.add(himmel);
-kunst = maler(renderer, szene, kamera); const einfach = new URLSearchParams(location.search).get('einfach'); if (einfach !== null) kunst.stufe = +einfach || 1; if (kunst.stufe > 1) sonne.shadow.mapSize.set(1024, 1024);
+kunst = maler(renderer, szene, kamera); 
+// Handys und Tablets beginnen ohne weiche Eckenschatten: weniger Speicher und Last, die Grafik ist dort schon abgestürzt. ?einfach=0 zeigt sie trotzdem
+const einfach = new URLSearchParams(location.search).get('einfach'); kunst.stufe = einfach !== null ? (einfach === '0' ? 0 : +einfach || 1) : matchMedia('(pointer:coarse)').matches ? 1 : 0; if (kunst.stufe > 1) sonne.shadow.mapSize.set(1024, 1024);
 const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
 let dunkel = 0;
 /** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
@@ -143,7 +145,7 @@ const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH, schuhe: SCH
 const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] }); };
 function neu(vorschau = false) {
   runde++;
-  for (const w of [welt, andere]) if (w) { szene.remove(w.g); w.g.traverse(o => { if (o.geometry !== undefined && !o.geometry.userData.geteilt) o.geometry.dispose(); }); }
+  for (const w of [welt, andere]) if (w) { szene.remove(w.g); w.g.traverse(o => { if (o.geometry !== undefined && !o.geometry.userData.geteilt) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
   andere = null; welt = kap.neu(vorschau); welt.klang = (n, ...a) => Klang[n]?.(...a); szene.add(welt.g);
   jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0; nah = nahZiel = 0; rahmen.da = false;
   $('regler').hidden = $('schildL').hidden = $('schildR').hidden = $('werte').hidden = true;
@@ -240,7 +242,7 @@ $('ton').addEventListener('click', () => { Klang.starte(); tonAn = Klang.umschal
 // ---------- Takt ----------
 const JE_JAHR = schnell ? .2 : 2.6; let zuletzt = performance.now(), hud = 0;
 function takt(jetzt) {
-  requestAnimationFrame(takt);
+  requestAnimationFrame(takt); if (jetzt - zuletzt < 10) return;   // Bildschirme mit 120 Hertz: jedes zweite Bild reicht und halbiert die Last
   sparen(jetzt - zuletzt); const dt = Math.min(.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
   if (laeuft) {
     const vor = Math.floor(jahr), e = kap.ereignisse[erledigt], dj = Math.min(dt / JE_JAHR, (e?.bei ?? 10) - jahr); jahr += dj; kap.schritt(dj);
