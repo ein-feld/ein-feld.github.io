@@ -15,6 +15,7 @@ import { MILCH } from './texte-milch.js';
 import { SCHUHE } from './texte-schuhe.js';
 import * as Klang from './klang.js';
 import { TEXTE } from './texte.js';
+import { RECHT } from './recht.js';
 
 const $ = id => document.getElementById(id), karte = $('karte');
 const schnell = new URLSearchParams(location.search).has('schnell');   // für Tests
@@ -23,10 +24,17 @@ const zahl = (n, k = 0) => n.toLocaleString(sprache === 'de' ? 'de-DE' : 'en-GB'
 const SVG = { an: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>', aus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 5 6m0-6-5 6"/></svg>',
   griff: '<svg viewBox="0 0 24 24" fill="none" stroke="#1f3329" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>' };
 
+// ---------- Impressum und Datenschutz ----------
+// steht vor dem Bild, damit beides auch ohne WebGL erreichbar ist; #impressum und #datenschutz öffnen es direkt
+const recht = $('recht'), rechtLinks = () => `<p class="recht">${['impressum', 'datenschutz'].map(w => `<a href="#${w}" data-recht="${w}">${RECHT[sprache][w]}</a>`).join('')}</p>`;
+function zeigeRecht(was) { const R = RECHT[sprache]; if (!R[was + 'Text']) return; recht.firstElementChild.innerHTML = R[was + 'Text']; recht.lastElementChild.textContent = R.zu; recht.setAttribute('aria-label', R[was]); if (!recht.open) recht.showModal(); recht.scrollTop = 0; }
+document.addEventListener('click', e => { const a = e.target.closest?.('[data-recht]'); if (a) { e.preventDefault(); zeigeRecht(a.dataset.recht); } });   // ohne Sprung, sonst ginge das laufende Spiel verloren
+recht.addEventListener('click', e => { if (e.target === recht || e.target === recht.lastElementChild) recht.close(); });
+
 // ---------- Bild ----------
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, alpha: true }); }
-catch { karte.innerHTML = '<h2>WebGL</h2><p>Dieser Browser kann das Spiel nicht anzeigen. / This browser cannot display the game.</p>'; throw new Error('kein WebGL'); }
+catch { karte.innerHTML = '<h2>WebGL</h2><p>Dieser Browser kann das Spiel nicht anzeigen. / This browser cannot display the game.</p>' + rechtLinks(); zeigeRecht(location.hash.slice(1)); throw new Error('kein WebGL'); }
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false;
 const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(26, 1, 1, 200);
 szene.environment = himmelslicht(renderer); const halbkugel = new THREE.HemisphereLight(0xcfe4ff, 0xb0a878, .5); szene.add(halbkugel);
@@ -117,9 +125,10 @@ function start() {
   const id = location.hash.slice(1); kap = KAPITEL[id] ?? KAPITEL.feld; texte(); knoepfe(); phase = 'start'; neu(true);
   zeige(() => {
     zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${['feld', 'ei', 'milch', 'schuhe'].includes(kap.id) ? `<br>${T.hinweis}` : ''}</p>
-    <nav aria-label="${T.kapitel}">${FOLGE.map((k, i) => `<a href="#${k}"${k === kap.id ? ' aria-current="page"' : ''}><small>${i + 1}</small> ${T.namen[k]}</a>`).join('')}</nav>`);
+    <nav aria-label="${T.kapitel}">${FOLGE.map((k, i) => `<a href="#${k}"${k === kap.id ? ' aria-current="page"' : ''}><small>${i + 1}</small> ${T.namen[k]}</a>`).join('')}</nav>${rechtLinks()}`);
     an('los', los);
   });
+  zeigeRecht(id);
 }
 function los() { phase = 'anfang'; neu(); kap.los(); }
 addEventListener('hashchange', start);
@@ -142,7 +151,7 @@ function endeKarte() {
   <button class="haupt" id="teilen">${T.teilen}</button><button class="neben" id="weiter">${T.naechstes(T.namen[naechstes])}</button><button class="neben" id="nochmal">${T.nochmal}</button>
   <h3>${T.duTitel}</h3>${T.duIntro ? `<p>${T.duIntro}</p>` : ''}<label for="mahl" id="mahlText"></label><input id="mahl" type="range" min="1" max="7" value="${mahlzeiten}"><p id="mahlErg" style="margin-top:0"></p>
   <h3>${T.rezept}</h3><p class="leise" style="margin-top:0">${T.rezeptZeit}</p><ol>${T.rezeptListe.map(x => `<li>${x}</li>`).join('')}</ol>
-  <details><summary>${T.quellen}</summary>${T.quellenText}</details>`, true);
+  <details><summary>${T.quellen}</summary>${T.quellenText}</details>${rechtLinks()}`, true);
   const m = () => { mahlzeiten = +$('mahl').value; $('mahlText').textContent = T.duFrage(mahlzeiten); $('mahlErg').innerHTML = kap.du(mahlzeiten); };
   $('mahl').addEventListener('input', m); m();
   kap.nachKarte?.(); an('teilen', teile); an('nochmal', los); an('weiter', () => { location.hash = naechstes; });

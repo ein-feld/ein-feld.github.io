@@ -27,6 +27,7 @@ jobs:
       - name: Bauen
         run: node bauen.mjs online
         env:
+          IMPRESSUM: ${{ secrets.IMPRESSUM }}
           ADRESSE: ${{ steps.pages.outputs.base_url }}
       - name: Startet jedes Kapitel?
         run: node test/online.mjs
