@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Welt, LX, LZ } from './welt.js';
+import { U, wolken } from './natur.js';
 import { feld } from './feld.js';
 import { fluss } from './fluss.js';
 import { FLUSS } from './texte-fluss.js';
@@ -17,16 +18,16 @@ const SVG = { an: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, alpha: true }); }
 catch { karte.innerHTML = '<h2>WebGL</h2><p>Dieser Browser kann das Spiel nicht anzeigen. / This browser cannot display the game.</p>'; throw new Error('kein WebGL'); }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false;
 const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(26, 1, 1, 200);
-szene.add(new THREE.HemisphereLight(0xeaf6ff, 0xa9b27a, 1.9));
-const sonne = new THREE.DirectionalLight(0xfff0d2, 2.7); sonne.position.set(-9, 17, 7); sonne.castShadow = true;
-sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .03;
-szene.add(sonne);
+szene.add(new THREE.HemisphereLight(0xd6ebff, 0xb0b483, 1.75));
+const sonne = new THREE.DirectionalLight(0xffe6bd, 3.1); sonne.position.set(-11, 15, 6); sonne.castShadow = true;
+sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .03; sonne.shadow.radius = 2.2;
+szene.add(sonne); const himmel = wolken(); szene.add(himmel);
 
 let welt, andere = null, teilung = .5, B = 1, H = 1;
 const rahmen = { x: 0, y: 0, w: 1, h: 1, da: false };
-const ECKEN = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[a * LX, -1.6, b * LZ], [a * LX, 1.3, b * LZ]])).map(e => new THREE.Vector3(...e));
+const ECKEN = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[a * LX * .97, -1.7, b * LZ * .97], [a * LX, 1.3, b * LZ]])).map(e => new THREE.Vector3(...e));
 
 /** Kamera so stellen, dass die Insel genau in das Rechteck r passt */
 function einpassen(r, b, h) {
@@ -37,6 +38,7 @@ function einpassen(r, b, h) {
   const mess = d => { kamera.position.copy(dir).multiplyScalar(d); kamera.lookAt(0, 0, 0); kamera.updateMatrixWorld(); kamera.updateProjectionMatrix();
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const e of ECKEN) { const p = e.clone().project(kamera); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } return { x0, x1, y0, y1 }; };
   for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; m = mess(d); if ((m.x1 - m.x0) / 2 * b > r.w || (m.y1 - m.y0) / 2 * h > r.h) lo = d; else hi = d; }
+  himmel.children.forEach(w => w.rotation.y = Math.atan2(dir.x, dir.z));
   m = mess(hi);
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
   kamera.setViewOffset(b, h, mx - (r.x + r.w / 2), my - (r.y + r.h / 2), b, h);
@@ -130,7 +132,7 @@ function teilbild() {
   const c = document.createElement('canvas'), W = 1080, HH = 1350, h = 520; c.width = W; c.height = HH;
   const x = c.getContext('2d'), v = x.createLinearGradient(0, 0, 0, HH); v.addColorStop(0, '#bfe0e6'); v.addColorStop(1, '#e9f0dc'); x.fillStyle = v; x.fillRect(0, 0, W, HH);
   const schrift = (g, s) => `${g} ${s}px "Segoe UI","Roboto","Helvetica Neue",sans-serif`;
-  renderer.setPixelRatio(1); renderer.setSize(W, h, false); einpassen({ x: 330, y: 8, w: 740, h: h - 16 }, W, h); renderer.setScissorTest(false);
+  renderer.setPixelRatio(1); renderer.setSize(W, h, false); einpassen({ x: 330, y: 8, w: 740, h: h - 16 }, W, h); renderer.setScissorTest(false); himmel.visible = false;
   x.fillStyle = '#1f3329'; x.font = schrift(800, 62); T.teilenKopf.forEach((t, i) => x.fillText(t, 54, 104 + i * 72));
   [welt, andere].forEach((w, i) => {
     welt.g.visible = w === welt; andere.g.visible = w === andere; renderer.clear(); renderer.render(szene, kamera);
@@ -139,7 +141,7 @@ function teilbild() {
     (kap.id === 'fluss' ? b.slice(1) : b.slice(0, 3)).forEach(([t, a], j) => { x.font = schrift(800, 50); x.fillText(a, 54, y + 180 + j * 108); x.font = schrift(500, 26); x.fillText(t, 54, y + 214 + j * 108); });
   });
   x.font = schrift(500, 24); x.fillStyle = '#57685e'; x.fillText(`${T.titel} · ${T.quelleKurz}`, 54, HH - 30);
-  groesse(); return c;
+  himmel.visible = true; groesse(); return c;
 }
 function teile() {
   teilbild().toBlob(async blob => {
@@ -185,6 +187,7 @@ function takt(jetzt) {
     if (jahr >= 10 - 1e-6 && laeuft) { laeuft = false; werte(); spaeter(ende, 1); }
   }
   if (!$('werte').hidden && (hud += dt) > .12) { hud = 0; werte(); }
+  U.zeit.value += dt; for (const w of himmel.children) w.position.x = w.userData.x + Math.sin(U.zeit.value * .05 + w.userData.p) * 1.6;
   welt.schritt(dt); andere?.schritt(dt);
   const z = platz(), w = rahmen.da ? 1 - Math.exp(-dt * 7) : 1; rahmen.da = true;
   let anders = w === 1; for (const k of ['x', 'y', 'w', 'h']) { const d = z[k] - rahmen[k]; if (Math.abs(d) > .3) anders = true; rahmen[k] += d * w; }

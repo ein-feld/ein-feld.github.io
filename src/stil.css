@@ -3,7 +3,7 @@
 [hidden] { display:none !important; }
 html,body { height:100%; overflow:hidden; }
 body { font:16px/1.45 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Variable Text","Segoe UI",Roboto,sans-serif; color:var(--tinte);
-  background:linear-gradient(#bfe0e6,#e9f0dc 75%); -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  background:radial-gradient(90vmax 60vmax at 12% 0,#fff3cfcc,#fff3cf00 70%),linear-gradient(#8fcbe4,#c4e4ea 45%,#eef3df 88%); -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
 #bild { position:fixed; inset:0; width:100%; height:100%; touch-action:none; }
 button { font:inherit; color:inherit; cursor:pointer; border:0; }
 :focus-visible { outline:3px solid #1d64c8; outline-offset:2px; }

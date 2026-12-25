@@ -1,63 +1,75 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FELDER } from './zahlen.js';
+import { mat, insel, wasser, grundwasser, flussX, zufall, LX, LZ, FLUSSBREITE, WASSER } from './natur.js';
+export { LX, LZ };
 
-const F = { erde:0x8a5c3b, erde2:0x744a2e, gras:0x8fbf5c, gras2:0x7fb053, soja:0x4f9a3d, soja2:0x68b04a, stamm:0x7a5436, laub:0x2f7d4a, laub2:0x3f9156, laub3:0x57a35a,
+const F = { erde:0x8a5c3b, erde2:0x744a2e, gras:0x8fbf5c, gras2:0x7fb053, soja:0x4a9a3c, soja2:0x6cb648, stamm:0x7a5436, laub:0x2f8049, laub2:0x4a9a4c, laub3:0x74ad4a,
   sand:0xe6d3a0, strasse:0xc9b48a, wand:0xfaf1de, wand2:0xf1d9b5, wand3:0xdfe9e6, dach:0xd4604a, dach2:0xc24f45, dach3:0x4d7f95, holz:0x9a6b45, rosa:0xf0a3a3, rosa2:0xdc8486,
   metall:0xb9c4c4, dunkel:0x3d4a44, weiss:0xffffff, gelb:0xf4c64e, stumpf:0xc49a6c, guelle:0x5e4a2a, blau:0x5aa7c4 };
-
-// eine Zufallsreihe je Welt, damit beide Dörfer genau gleich aussehen
-const zufall = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-
-const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .95 });
 
 function teil(geo, farbe, x = 0, y = 0, z = 0, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0)), new THREE.Vector3(sx, sy, sz)));
   g.deleteAttribute('uv');
   const c = new THREE.Color(farbe), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  const P = g.attributes.position;   // nach unten etwas dunkler: weicher Übergang zum Boden
+  for (let i = 0; i < n; i++) { const h = P.getY(i), k = h < 0 ? 1 : .8 + .2 * Math.min(1, h / .5); a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * Math.min(1, k + .03); }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.setAttribute('weh', new THREE.BufferAttribute(new Float32Array(n), 1));
   return g;
 }
-const K = new THREE.BoxGeometry(1, 1, 1), Z = new THREE.CylinderGeometry(.5, .5, 1, 14), KE = new THREE.ConeGeometry(.5, 1, 7), I = new THREE.IcosahedronGeometry(.5, 0), KU = new THREE.IcosahedronGeometry(.5, 2);
+/** Laub und Halme: oben hell und warm, unten dunkel und kühl, bewegt sich im Wind */
+function gruen(geo, farbe, x, y, z, ry, sx, sy, sz, wind = .02, rund = true) {
+  const g = teil(geo, farbe, x, y, z, ry, sx, sy, sz), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, W = g.attributes.weh, c = new THREE.Color(farbe), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    if (rund) { v.set((P.getX(i) - x) / sx, (P.getY(i) - y) / sy + .12, (P.getZ(i) - z) / sz).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
+    const h = Math.min(1, Math.max(0, (P.getY(i) - y) / sy + .5)), k = .6 + .62 * h;
+    C.setXYZ(i, c.r * k * (1 + .22 * h), c.g * k, c.b * k * (1.12 - .3 * h)); W.setX(i, Math.max(0, P.getY(i) - .08) * wind);
+  }
+  return g;
+}
+const K = new THREE.BoxGeometry(1, 1, 1), Z = new THREE.CylinderGeometry(.5, .5, 1, 14), KE = new THREE.ConeGeometry(.5, 1, 7), I = new THREE.IcosahedronGeometry(.5, 0), KU = new THREE.IcosahedronGeometry(.5, 2), HALM = new THREE.ConeGeometry(.5, 1, 4, 1, true), TANNE = new THREE.ConeGeometry(.5, 1, 9);
+const KRONE = (() => { // unrunde Baumkrone
+  const g = new THREE.IcosahedronGeometry(.5, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = 1 + .11 * Math.sin(x * 13 + y * 7) * Math.cos(z * 12 - y * 5); p.setXYZ(i, x * k, y * k, z * k); } return g;
+})();
 const DA = (() => { // Satteldach: Breite, Höhe und Tiefe 1
-  const s = new THREE.Shape([new THREE.Vector2(-.5, 0), new THREE.Vector2(.5, 0), new THREE.Vector2(0, 1)]);
+  const l = [], n = 5; for (let i = 0; i < n; i++) l.push([.5 - .5 * i / n, i / n], [.5 - .5 * (i + 1) / n + .035, (i + 1) / n - .035]);   // Ziegelreihen als Stufen
+  const s = new THREE.Shape([[-.5, -.09], [.5, -.09], ...l, [0, 1], ...l.map(([x, y]) => [-x, y]).reverse()].map(([x, y]) => new THREE.Vector2(x, y)));
   return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5);
 })();
-for (const g of [K, Z, KE, I, KU, DA]) g.userData.geteilt = true;
+for (const g of [K, Z, KE, I, KU, DA, HALM, TANNE, KRONE]) g.userData.geteilt = true;
 const netz = teile => { const m = new THREE.Mesh(mergeGeometries(teile), mat); m.castShadow = m.receiveShadow = true; return m; };
 
 function baum(r, x, z, g = 1) {
   const f = [F.laub, F.laub2, F.laub3][Math.floor(r() * 3)], h = g * (.8 + r() * .5);
-  if (r() < .45) return [teil(Z, F.stamm, x, h * .2, z, 0, .12, h * .4, .12), teil(KE, f, x, h * .75, z, r(), .75 * g, h * .85, .75 * g), teil(KE, f, x, h * 1.15, z, r(), .52 * g, h * .6, .52 * g)];
-  return [teil(Z, F.stamm, x, h * .25, z, 0, .13, h * .5, .13), teil(I, f, x, h * .85, z, r() * 3, .85 * g, h * .85, .85 * g), teil(I, f, x + .16 * g, h * 1.08, z + .1, r() * 3, .52 * g, h * .52, .52 * g)];
+  if (r() < .42) { const f2 = [0x2a7350, 0x35805a, 0x2f7a47][Math.floor(r() * 3)]; return [teil(Z, F.stamm, x, h * .15, z, 0, .11 * g, h * .32, .11 * g), ...[[.5, .8, .62], [.82, .62, .54], [1.12, .43, .46], [1.38, .25, .34]].map(([y, b, hh]) => gruen(TANNE, f2, x, h * y, z, r() * 3, b * g, h * hh, b * g, .012, false))]; }
+  const o = r() * 6; return [teil(Z, F.stamm, x, h * .28, z, 0, .12 * g, h * .56, .12 * g), gruen(KRONE, f, x, h * .92, z, r() * 3, .8 * g, h * .78, .8 * g), ...[0, 2.1, 4.2].map((a, i) => gruen(KRONE, f, x + Math.cos(o + a) * .24 * g, h * (.74 + i * .13), z + Math.sin(o + a) * .24 * g, r() * 3, .55 * g, h * .5, .55 * g))];
 }
 const B = 1.92, T = 2.36; // Kachelmaß
 const boden = f => teil(K, f, 0, .03, 0, 0, B, .1, T);
 const MACHE = {
-  acker(r) { const t = [boden(F.erde)]; for (let i = 0; i < 6; i++) t.push(teil(K, F.erde2, -.78 + i * .312, .09, 0, 0, .12, .05, T - .16)); return t; },
-  soja(r) { const t = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const g = .24 + r() * .09; t.push(teil(I, r() < .5 ? F.soja : F.soja2, -.78 + i * .312, .13 + g * .4, -1 + j * .285, r() * 3, g, g * 1.15, g)); } return t; },
-  wald(r) { const t = [boden(F.gras2)]; for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(...baum(r, x + (r() - .5) * .2, z + (r() - .5) * .2)); return t; },
-  korn(r) { const t = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 10; j++) { const h = .3 + r() * .1; t.push(teil(KE, r() < .5 ? 0xe3bd55 : 0xd2a63f, -.82 + i * .235, .08 + h / 2, -1.05 + j * .235, r() * 3, .19, h, .19)); } return t; },
-  stumpf(r) { const t = []; for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(teil(Z, F.stumpf, x, .15, z, 0, .2, .14, .2)); return t; },
+  acker(r) { const t = [boden(F.erde)]; for (let i = 0; i < 6; i++) t.push(teil(KU, 0x9d6d47, -.78 + i * .312, .075, 0, 0, .25, .12, T - .02)); return t; },
+  soja(r) { const t = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const g = .24 + r() * .09; t.push(gruen(I, r() < .5 ? F.soja : F.soja2, -.78 + i * .312, .12 + g * .45, -1 + j * .285, r() * 3, g * 1.12, g * 1.25, g * 1.12, .05)); } return t; },
+  wald(r) { const t = []; for (let i = 0; i < 5; i++) { const g = .16 + r() * .14; t.push(gruen(I, r() < .5 ? F.laub2 : F.laub3, (r() - .5) * 1.7, g * .3, (r() - .5) * 2.1, 0, g * 1.3, g, g * 1.3)); } for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(...baum(r, x + (r() - .5) * .2, z + (r() - .5) * .2)); return t; },
+  korn(r) { const t = []; for (let i = 0; i < 11; i++) for (let j = 0; j < 14; j++) { const h = .32 + r() * .12; t.push(gruen(HALM, [0xffe08a, 0xf5d070, 0xffeaa6][Math.floor(r() * 3)], -.86 + i * .172 + (r() - .5) * .05, .08 + h / 2, -1.08 + j * .166 + (r() - .5) * .05, r() * 3, .17, h, .17, .09, false)); } return t; },
+  stumpf(r) { const t = []; for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(teil(Z, F.stamm, x, .15, z, 0, .22, .16, .22), teil(Z, 0xe0bd8c, x, .235, z, 0, .18, .02, .18)); return t; },
 };
-export const flussX = z => 1.35 + .65 * Math.sin(z * .36);
-export const LX = 7.1, LZ = 9.2, FLUSSBREITE = 1.75;
-
 const PLATZ = []; // 20 Kacheln: 0–9 Felder (vorn), 10–19 Wald
 for (let i = 0; i < 21; i++) PLATZ.push([-5.95 + (i % 3) * 2.02, 7.85 - Math.floor(i / 3) * 2.5]);
 
 function haus(x, z, ry, w, d, gross = 1) {
   const c = Math.cos(ry), s = Math.sin(ry), p = (a, b) => [x + a * c + b * s, z - a * s + b * c], q = (f, a, y, b, sx, sy, sz) => { const [u, v] = p(a, b); return teil(K, f, u, y, v, ry, sx, sy, sz); };
   const h = .62 * gross;
-  return [q(w, 0, h / 2, 0, 1, h, .85), teil(DA, d, x, h, z, ry, 1.18, .5, 1.02), q(F.holz, 0, .19, .43, .2, .38, .03), q(F.blau, -.3, .34, .43, .18, .2, .03), q(F.blau, .3, .34, .43, .18, .2, .03), q(F.wand3, .28, h + .38, -.15, .14, .4, .14)];
+  const fen = (a, b) => [q(F.weiss, a, .36, .43, .23, .26, .03), q(0x3f7f9c, a, .36, .44, .17, .2, .03), q(F.weiss, a, .36, .445, .02, .2, .035), q(b, a - .15, .36, .43, .06, .25, .03), q(b, a + .15, .36, .43, .06, .25, .03), q(F.holz, a, .21, .46, .25, .05, .08), ...[-.07, 0, .07].map(o => { const [u, v] = p(a + o, .47); return teil(I, [0xf07a8c, 0xffd35c, 0xf4f0ff][Math.round(o * 14) + 1], u, .255, v, 0, .07, .07, .07); })];
+  const [kx, kz] = p(.28, -.15);
+  return [q(0xb7aa96, 0, .05, 0, 1.06, .1, .91), q(w, 0, h / 2, 0, 1, h, .85), teil(DA, d, x, h + .02, z, ry, 1.26, .54, 1.1), q(F.weiss, 0, .2, .43, .25, .42, .03), q(F.holz, 0, .19, .44, .19, .38, .035), q(0xcabfa9, 0, .03, .54, .3, .06, .18), ...fen(-.32, d), ...fen(.32, d), q(0xb0644f, .28, h + .38, -.15, .15, .42, .15), teil(K, 0xe8dcc6, kx, h + .6, kz, ry, .19, .05, .19)];
 }
 const schweinGeo = () => mergeGeometries([teil(KU, F.rosa, 0, .21, 0, 0, .27, .25, .42), teil(KU, F.rosa, 0, .25, .22, 0, .2, .2, .2), teil(Z, F.rosa2, 0, .235, .33, 0, .1, .05, .09, Math.PI / 2),
   teil(KE, F.rosa2, -.07, .36, .2, 0, .07, .09, .05), teil(KE, F.rosa2, .07, .36, .2, 0, .07, .09, .05),
   teil(K, F.dunkel, -.05, .29, .315, 0, .025, .03, .02), teil(K, F.dunkel, .05, .29, .315, 0, .025, .03, .02),
   ...[[-.07, -.12], [.07, -.12], [-.07, .12], [.07, .12]].map(([x, z]) => teil(K, F.rosa2, x, .06, z, 0, .06, .13, .06))]);
-const menschGeo = f => mergeGeometries([teil(Z, f, 0, .15, 0, 0, .15, .22, .11), teil(KU, 0xe0ab84, 0, .33, 0, 0, .13, .14, .13), teil(K, F.dunkel, -.035, .03, 0, 0, .045, .08, .05), teil(K, F.dunkel, .035, .03, 0, 0, .045, .08, .05)]);
+const menschGeo = (f, haar) => mergeGeometries([teil(Z, f, 0, .15, 0, 0, .15, .22, .11), teil(KU, 0xe0ab84, 0, .33, 0, 0, .13, .14, .13), teil(KU, haar, 0, .355, -.015, 0, .145, .12, .14), teil(K, F.dunkel, -.035, .03, 0, 0, .045, .08, .05), teil(K, F.dunkel, .035, .03, 0, 0, .045, .08, .05)]);
 const fischGeo = () => mergeGeometries([teil(KU, 0xf0924c, 0, 0, 0, 0, .1, .15, .32), teil(KE, 0xe07a35, 0, 0, -.2, 0, .05, .16, .15, Math.PI / 2)]);
 
 export class Welt {
@@ -65,7 +77,7 @@ export class Welt {
     this.frucht = frucht; this.nitrat = 12; this.regnet = 0; this.nass = 0; this.pumpt = 0;
     this.g = new THREE.Group(); this.tw = []; this.zeit = 0; this.fluss = 80; this.flussZiel = 80; this.schweine = 0; this.klang = null;
     const r = zufall(4711);
-    this._boden(r); this._dorf(r); this._wasser(r);
+    this._dorf(r); this._wasser(r); this._leben();
     this.kacheln = PLATZ.map(([x, z], i) => {
       const k = { nr: i, x, z, art: null, netze: {} };
       const rr = zufall(100 + i * 37);
@@ -75,45 +87,40 @@ export class Welt {
     });
     if (brunnen) this._brunnen();
   }
-  _boden(r) {
-    const t = [teil(K, F.erde, 0, -.62, 0, 0, LX * 2, .9, LZ * 2), teil(K, F.erde2, 0, -1.35, 0, 0, LX * 2 - .5, .6, LZ * 2 - .5)];
-    // Gras links und rechts vom Flussbett in Streifen
-    const n = 74, dz = LZ * 2 / n;
-    for (let i = 0; i < n; i++) {
-      const z = -LZ + dz * (i + .5), x = flussX(z), a = x - FLUSSBREITE / 2, b = x + FLUSSBREITE / 2;
-      t.push(teil(K, F.gras, (-LX + a) / 2, -.1, z, 0, a + LX, .22, dz), teil(K, F.gras, (LX + b) / 2, -.1, z, 0, LX - b, .22, dz));
-      t.push(teil(K, F.sand, a + .04, -.09, z, 0, .14, .225, dz), teil(K, F.sand, b - .04, -.09, z, 0, .14, .225, dz));
-    }
-    this.g.add(netz(t));
-  }
   _wasser(r) {
-    const s = new THREE.Shape(), p = [];
-    for (let z = -LZ; z <= LZ + .01; z += .2) p.push(z);
-    p.forEach((z, i) => s[i ? 'lineTo' : 'moveTo'](flussX(z) - FLUSSBREITE / 2, -z));
-    p.reverse().forEach(z => s.lineTo(flussX(z) + FLUSSBREITE / 2, -z));
-    this.wmat = new THREE.MeshStandardMaterial({ color: 0x4fb3d9, roughness: .25, metalness: .05 });
-    const w = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), this.wmat); w.position.y = -.09; w.receiveShadow = true; this.g.add(w);
-    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 });
-    this.glanz = Array.from({ length: 16 }, () => { const g = new THREE.Mesh(new THREE.PlaneGeometry(.05, .5).rotateX(-Math.PI / 2), m); g.userData = { z: r() * LZ * 2, dx: (r() - .5) * 1.1, v: .5 + r() * .4 }; this.g.add(g); return g; });
-    this.gm = m;
-    this.algen = Array.from({ length: 34 }, (_, i) => { const z = -LZ + .4 + r() * (LZ * 2 - .8), g = new THREE.Mesh(new THREE.CircleGeometry(.5, 9).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: [0x7f9a2e, 0x6b8a2a, 0x93a83a][i % 3], roughness: 1 }));
-      g.position.set(flussX(z) + (r() - .5) * 1.1, -.075 + i * .0004, z); g.userData.g = .45 + r() * .6; g.scale.setScalar(.001); this.g.add(g); return g; });
+    const w = wasser(); this.wmat = w.material; this.g.add(w);
     const fg = fischGeo();
     this.fische = Array.from({ length: 5 }, (_, i) => { const f = new THREE.Mesh(fg, mat); f.castShadow = true; f.userData = { z: -7 + i * 3.4, p: r() * 5, dx: (r() - .5) * .8 }; this.g.add(f); return f; });
   }
   _dorf(r) {
     const t = [], z0 = 1.3, fx = flussX(z0);
-    t.push(teil(K, F.strasse, 4.75, .02, 0, 0, .55, .04, LZ * 2), teil(K, F.strasse, (fx + 4.75) / 2, .021, z0, 0, 4.75 - fx, .04, .5));
-    t.push(teil(K, F.holz, fx, .1, z0, 0, FLUSSBREITE + .5, .09, .62), teil(K, F.wand2, fx, .24, z0 - .3, 0, FLUSSBREITE + .4, .06, .05), teil(K, F.wand2, fx, .24, z0 + .3, 0, FLUSSBREITE + .4, .06, .05));
+    const lang = FLUSSBREITE + .95; // Holzbrücke aus Bohlen
+    for (let i = 0; i < 13; i++) t.push(teil(K, i % 2 ? 0xb07f52 : 0xa3734a, fx + (i - 6) * lang / 13, .1, z0, 0, lang / 13 - .025, .08, .66));
+    for (const s of [-.31, .31]) { t.push(teil(K, 0x8a5f3c, fx, .04, z0 + s * .8, 0, lang, .1, .08), teil(K, F.wand2, fx, .36, z0 + s, 0, lang, .05, .05)); for (let i = 0; i < 5; i++) t.push(teil(K, F.wand2, fx + (i - 2) * (lang - .1) / 4, .24, z0 + s, 0, .06, .28, .06)); }
     const w = [F.wand, F.wand2, F.wand3], d = [F.dach, F.dach2, F.dach3];
-    [[3.35, 3.3, 1.57], [3.0, 5.0, 1.57], [2.95, 6.8, 1.57], [3.35, 8.4, 1.57], [6.2, 2.9, -1.57], [6.2, 4.6, -1.57], [6.2, 6.3, -1.57], [6.2, 8.1, -1.57]].forEach(([x, z, a], i) => t.push(...haus(x, z, a, w[i % 3], d[(i * 2) % 3], 1 + (i % 3) * .14)));
-    [[6.75, 3.75], [6.7, 7.2], [2.6, 5.9], [4.1, 7.6], [5.35, 5.45], [6.6, -8.4], [3.4, -8.3], [2.5, -6.6], [6.5, -6.8], [5.6, -7.6], [3.6, -7.2], [6.7, -.2]].forEach(([x, z]) => t.push(...baum(r, x, z, .8)));
+    const HAUS = [[3.35, 3.3, 1.57], [3.0, 5.0, 1.57], [2.95, 6.8, 1.57], [3.35, 8.4, 1.57], [6.2, 2.9, -1.57], [6.2, 4.6, -1.57], [6.2, 6.3, -1.57], [6.2, 8.1, -1.57]]; HAUS.forEach(([x, z, a], i) => t.push(...haus(x, z, a, w[i % 3], d[(i * 2) % 3], 1 + (i % 3) * .14)));
+    const BAUM = [[6.75, 3.75], [6.7, 7.2], [2.6, 5.9], [4.1, 7.6], [5.35, 5.45], [6.6, -8.4], [3.4, -8.3], [2.5, -6.6], [6.5, -6.8], [5.6, -7.6], [3.6, -7.2], [6.7, -.2]]; BAUM.forEach(([x, z]) => t.push(...baum(r, x, z, .8)));
+    insel(this.g, HAUS, [...BAUM, ...PLATZ.slice(10, 20).map(([x, z]) => [x, z])]);
+    this.schlote = HAUS.filter((_, i) => i % 3 === 0).map(([x, z, a], i) => { const c = Math.cos(a), s = Math.sin(a); return [x + .28 * c - .15 * s, 1.35, z - .28 * s - .15 * c]; });
+    // Hecken, Blumen, Steine, Schilf und Laternen
+    const q = zufall(303);
+    for (const [x, z, n] of [[3.75, 4.15, 4], [3.7, 5.9, 5], [5.55, 3.75, 5], [5.6, 7.2, 5]]) for (let i = 0; i < n; i++) t.push(gruen(I, i % 2 ? F.laub2 : 0x3f8f45, x + (x < 4.75 ? -i : i) * .2, .15, z, i, .28, .3, .26, .01));
+    for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = -9 + q() * 18.2; if (Math.abs(z - z0) < .8) continue; const x = flussX(z) + s * (1.06 + q() * .16);
+      if (q() < .4) t.push(teil(I, [0xb9b6aa, 0x9f9f98, 0xcfc8b6][i % 3], x, .0, z, q() * 3, .16 + q() * .18, .14 + q() * .1, .15 + q() * .14)); else if (s > 0) for (let k = 0; k < 5; k++) { const h = .3 + q() * .25; t.push(gruen(HALM, 0x7fae4a, x + (q() - .5) * .18, h / 2 - .05, z + (q() - .5) * .2, 0, .05, h, .05, .12, false)); if (k < 2) t.push(teil(Z, 0x7a5030, x + (q() - .5) * .15, h * .85, z + (q() - .5) * .15, 0, .045, .12, .045)); } }
+    for (let i = 0; i < 40; i++) { const x = 2.9 + q() * 4.2, z = -8.9 + q() * 8; if (Math.abs(x - 4.75) < .55 || x < flussX(z) + 1.5) continue; const g = .1 + q() * .07; t.push(gruen(I, F.laub3, x, .05, z, 0, g * 1.6, g, g * 1.6, .01), teil(I, [0xf2d14b, 0xf09ab0, 0xffffff, 0xb79be0][i % 4], x, .13, z, 0, .08, .08, .08)); }
+    for (const [x, z] of [[5.2, 2.2], [4.3, 5.6], [5.2, 8.9]]) t.push(teil(Z, F.dunkel, x, .4, z, 0, .05, .8, .05), teil(K, F.dunkel, x, .92, z, 0, .16, .03, .16), teil(K, 0xffe9a8, x, .84, z, 0, .11, .13, .11));
     this.g.add(netz(t));
     const farben = [0xd9534f, 0x3f7fbf, 0xf0b63c, 0x6c5b9e, 0x3c9d7a];
-    this.leute = Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(menschGeo(farben[i % 5]), mat); m.castShadow = true; m.userData = { z: 2.2 + r() * 6, x: 4.75 + (r() - .5) * .5, v: (.12 + r() * .15) * (i % 2 ? 1 : -1), p: r() * 6 }; this.g.add(m); return m; });
+    this.leute = Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(menschGeo(farben[i % 5], [0x4a3020, 0x2a2320, 0xc9a050, 0x8a4a28][i % 4]), mat); m.castShadow = true; m.userData = { z: 2.2 + r() * 6, x: 4.75 + (r() - .5) * .5, v: (.12 + r() * .15) * (i % 2 ? 1 : -1), p: r() * 6 }; this.g.add(m); return m; });
     // Lastwagen
     this.wagen = netz([teil(K, F.dach3, 0, .3, .32, 0, .34, .36, .26), teil(K, F.wand, 0, .36, -.1, 0, .38, .46, .58), ...[[-.16, .3], [.16, .3], [-.16, -.22], [.16, -.22]].map(([x, z]) => teil(K, F.dunkel, x, .09, z, 0, .08, .17, .17))]);
     this.wagen.visible = false; this.wagenV = 0; this.g.add(this.wagen);
+  }
+  /** Rauch und Vögel; Vögel gibt es nur, solange Wald da ist */
+  _leben() {
+    this.rauch = Array.from({ length: 15 }, (_, i) => { const m = new THREE.Mesh(KU, RAUCH[i % 5]); m.userData = { s: this.schlote[i % 3], p: i % 5 }; this.g.add(m); return m; });
+    const fl = new THREE.BufferGeometry(); fl.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.09, 0, 0, .09, .34, 0, -.05], 3)); fl.userData.geteilt = true;
+    this.voegel = Array.from({ length: 6 }, (_, i) => { const g = new THREE.Group(), a = new THREE.Mesh(fl, VOGEL), b = new THREE.Mesh(fl, VOGEL); g.add(a, b); a.castShadow = b.castShadow = true; g.userData = { a, b, r: 1.5 + i * .33, h: 2.1 + (i % 3) * .35, p: i * 1.13, v: .42 + (i % 2) * .1, gr: 1 }; this.g.add(g); return g; });
   }
   _bau(teile, x, z) { const m = netz(teile); m.position.set(x, 0, z); m.scale.setScalar(.001); this.g.add(m); this.tween(.7, t => m.scale.setScalar(Math.max(.001, feder(t)))); return m; }
   tofufabrik(klein = false) {
@@ -139,7 +146,7 @@ export class Welt {
     this.hebel = netz([teil(K, F.dunkel, .22, 0, 0, 0, .5, .05, .05), teil(K, F.dunkel, .46, -.07, 0, 0, .05, .16, .05)]); this.hebel.position.set(5.92, .62, 1.25); this.g.add(this.hebel);
     // Grundwasser als Schicht im Boden, am Rand der Insel zu sehen
     this.gwmat = new THREE.MeshStandardMaterial({ color: 0x4fb3d9, roughness: .5 });
-    const gw = new THREE.Mesh(K, this.gwmat); gw.scale.set(LX * 2 + .05, .34, LZ * 2 + .05); gw.position.y = -.72; this.g.add(gw);
+    this.g.add(grundwasser(this.gwmat));
     const r = zufall(31), gm = new THREE.MeshStandardMaterial({ color: F.guelle, roughness: 1 });
     this.flecken = Array.from({ length: 20 }, (_, i) => { const z = -8 + r() * 16.4, m = new THREE.Mesh(new THREE.CircleGeometry(.5, 8).rotateX(-Math.PI / 2), gm), s = .3 + r() * .4; m.position.set(-.75 + (flussX(z) + .1) * r() * .5, .016 + i * .0006, z); m.userData = { i, s, a: 0 }; m.receiveShadow = true; m.scale.setScalar(.001); this.g.add(m); return m; });
     this.fleck = 0;
@@ -190,13 +197,15 @@ export class Welt {
     this.fluss += (this.flussZiel - this.fluss) * Math.min(1, dt * .8);
     const q = this.fluss / 100, dreck = 1 - q;
     this.wmat.color.copy(q > .6 ? new THREE.Color(0x7fa48a).lerp(new THREE.Color(0x3fb0e0), Math.min(1, (q - .6) / .3)) : new THREE.Color(0x6d7a35).lerp(new THREE.Color(0x7fa48a), Math.max(0, (q - .2) / .4)));
-    this.gm.opacity = .12 + .5 * q;
-    for (const g of this.glanz) { g.userData.z = (g.userData.z + dt * g.userData.v) % (LZ * 2); const zz = g.userData.z - LZ; g.position.set(flussX(zz) + g.userData.dx, -.06, zz); }
-    this.algen.forEach((a, i) => { const s = Math.min(1, Math.max(0, (dreck - .3 - i * .011) * 7)); a.visible = s > 0; a.scale.setScalar(Math.max(.001, s * a.userData.g)); });
+    this.wmat.userData.dreck.value = Math.min(1, dreck * 1.1);
+    RAUCH.forEach((m, i) => m.opacity = .36 * Math.sin((z * .16 + i / 5) % 1 * Math.PI));
+    for (const m of this.rauch) { const u = m.userData, t = (z * .16 + u.p / 5) % 1; m.position.set(u.s[0] + t * .35 + Math.sin(t * 6 + u.p) * .05, u.s[1] + t * 1.1, u.s[2] - t * .15); m.scale.setScalar(.1 + t * .32); }
+    const wald = this.kacheln.reduce((n, k) => n + (k.art === 'wald'), 0);
+    this.voegel.forEach((g, i) => { const u = g.userData, w = z * u.v + u.p; u.gr += ((wald > i * 2 ? 1 : 0) - u.gr) * Math.min(1, dt * 1.5); g.visible = u.gr > .02; g.scale.setScalar(u.gr); g.position.set(-3.9 + Math.cos(w) * u.r * 1.1, u.h + Math.sin(w * 2) * .2, -4.6 + Math.sin(w) * u.r * 1.7); g.rotation.y = -w + Math.PI; const f = Math.sin(z * 9 + i) * .55 * (Math.sin(z * .8 + i) > -.2 ? 1 : .15) + .12; u.a.rotation.z = f; u.b.rotation.set(0, Math.PI, f); });
     this.fische.forEach((f, i) => {
       const u = f.userData, lebt = q > .55 || i > 3 && q > .4;
       if (lebt) { const p = (z * .45 + u.p) % 3; const zz = u.z + (p - .5) * 1.4; f.visible = p < 1; f.position.set(flussX(zz) + u.dx, -.25 + Math.sin(p * Math.PI) * .85, zz); f.rotation.set(-Math.cos(p * Math.PI) * 1, 0, 0); f.scale.setScalar(1); }
-      else { f.visible = true; f.position.set(flussX(u.z) + u.dx, -.05 + Math.sin(z * 1.5 + i) * .012, u.z); f.rotation.set(0, i * 1.7, Math.PI / 2); }
+      else { f.visible = true; f.position.set(flussX(u.z) + u.dx, WASSER + .02 + Math.sin(z * 1.5 + i) * .012, u.z); f.rotation.set(0, i * 1.7, Math.PI / 2); }
     });
     for (const m of this.leute) { const u = m.userData; u.z += u.v * dt; if (u.z > 8.6 || u.z < 1.9) u.v *= -1; m.position.set(u.x, .04 + Math.abs(Math.sin(z * 5 + u.p)) * .03, u.z); m.rotation.y = u.v > 0 ? 0 : Math.PI; }
     for (const m of this.sauen ?? []) { const u = m.userData; u.hopp = Math.max(0, u.hopp - dt * 2.2); m.position.set(u.x + Math.sin(z * .3 + u.p) * .1, .04 + Math.sin(u.hopp * Math.PI) * .45, u.z + Math.cos(z * .25 + u.p) * .1); m.rotation.y = u.a + Math.sin(z * .4 + u.p) * .5; }
@@ -212,4 +221,5 @@ export class Welt {
     if (this.wagenV) { const p = (z * this.wagenV) % (LZ * 2 + 5); const zz = -LZ + p; this.wagen.visible = p < LZ + .4; this.wagen.position.set(4.62, .04, zz); }
   }
 }
+const RAUCH = [0, 1, 2, 3, 4].map(() => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })), VOGEL = new THREE.MeshBasicMaterial({ color: 0x33454a, side: THREE.DoubleSide });
 const feder = t => t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) * Math.cos(t * 5);
