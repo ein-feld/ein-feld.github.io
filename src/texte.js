@@ -9,6 +9,8 @@ de: {
   jahr: j => `Jahr ${j} von 10`, satt: 'versorgt', fluss: 'Fluss', co2: 'CO₂ fürs Essen', weiter: 'Weiter',
   t1: 'Du hast Felder übrig', t1Text: 'Für alle 100 Menschen reichen vier Felder. Was passiert mit den anderen sechs?',
   wald: 'Wald wachsen lassen', waldText: 'Kein Gewinn, aber Platz für Tiere.', verkaufen: 'Weiter Soja anbauen', verkaufenText: 'Das reicht für 149 Menschen in anderen Dörfern.',
+  abholen: 'Der Lastwagen kommt', abholenText: 'Die Schweine sind jetzt etwa sechs Monate alt und schwer genug. Heute werden die ersten abgeholt.', getoetet: 'geschlachtet',
+  schlacht: 'Ein Mastschwein wird etwa <b>sechs Monate</b> alt. In Deutschland werden im Schnitt rund <b>123.000 Schweine am Tag</b> geschlachtet.',
   s1: 'Das Futter reicht nicht', s1Text: 'Schweine fressen viel mehr, als sie an Fleisch liefern. Zehn Felder versorgen nur 51 von 100 Menschen.',
   roden: 'Wald roden', rodenText: 'Zehn neue Felder, direkt nebenan.', import: 'Futter kaufen', importText: 'Der Wald bleibt. Die Felder liegen dann woanders.',
   weniger: 'Weniger Fleisch essen', wenigerText: 'An fünf von sieben Tagen Tofu. So reichen die Felder.',
@@ -32,7 +34,7 @@ de: {
   quellenText: `<p>Fläche, CO₂ und Nährstoffe sind weltweite Durchschnittswerte je 100 g Eiweiß aus <a href="https://ourworldindata.org/environmental-impacts-of-food" target="_blank" rel="noopener">Our World in Data</a> (CC BY) nach Poore und Nemecek, 2018: Tofu 2,2 m² und 2,0 kg CO₂, Schweinefleisch 10,7 m² und 7,6 kg CO₂. Einzelne Höfe können deutlich besser oder schlechter sein.</p>
 <p>Vereinfacht: Jeder Mensch bekommt 50 g Eiweiß am Tag, und alles davon kommt aus Tofu oder Schweinefleisch. In Wirklichkeit essen wir gemischter, und Schweine fressen nicht nur Soja.</p>
 <p>Der Zustand des Flusses ist ein Spielwert. Echt ist die Richtung: Schweinefleisch belastet Gewässer je Eiweiß im Schnitt rund zwölfmal so stark mit Nährstoffen wie Tofu.</p>
-<p>Schweine: 95,8 kg Schlachtgewicht, aus <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/02/PD26_049_413.html" target="_blank" rel="noopener">Destatis 2025</a> berechnet. Auto: 164 g je Person und km bei 1,4 Personen, <a href="https://www.umweltbundesamt.de/themen/verkehr/emissionsdaten" target="_blank" rel="noopener">Umweltbundesamt 2024</a>.</p>
+<p>Schweine: 95,8 kg Schlachtgewicht, aus <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/02/PD26_049_413.html" target="_blank" rel="noopener">Destatis 2025</a> berechnet, ebenso die 123.000 Tiere am Tag (44,9 Millionen im Jahr). Schlachtreif nach etwa sechs Monaten: <a href="https://www.landwirtschaft.de/fileadmin/SITE_MASTER/content/Bilder/Presse/Factsheet_Tierwohl_Zahlen_Daten_Fakten.pdf" target="_blank" rel="noopener">Bundesinformationszentrum Landwirtschaft</a>. Auto: 164 g je Person und km bei 1,4 Personen, <a href="https://www.umweltbundesamt.de/themen/verkehr/emissionsdaten" target="_blank" rel="noopener">Umweltbundesamt 2024</a>.</p>
 <p>Wer ganz vegan isst, braucht zusätzlich Vitamin B12.</p>`,
 },
 en: {
@@ -45,6 +47,8 @@ en: {
   jahr: j => `Year ${j} of 10`, satt: 'provided for', fluss: 'River', co2: 'CO₂ from food', weiter: 'Continue',
   t1: 'You have fields to spare', t1Text: 'Four fields are enough for all 100 people. What happens to the other six?',
   wald: 'Let a forest grow', waldText: 'No profit, but room for wildlife.', verkaufen: 'Keep growing soy', verkaufenText: 'Enough for 149 people in other villages.',
+  abholen: 'The truck is here', abholenText: 'The pigs are about six months old now and heavy enough. The first ones are being collected today.', getoetet: 'slaughtered',
+  schlacht: 'A pig raised for meat lives for about <b>six months</b>. In Germany, around <b>123,000 pigs a day</b> are slaughtered on average.',
   s1: 'There is not enough feed', s1Text: 'Pigs eat far more than they give back as meat. Ten fields provide for only 51 of 100 people.',
   roden: 'Clear the forest', rodenText: 'Ten new fields, right next door.', import: 'Buy feed', importText: 'The forest stays. The fields are somewhere else.',
   weniger: 'Eat less meat', wenigerText: 'Tofu on five days out of seven. Then the fields are enough.',
@@ -68,6 +72,6 @@ en: {
   quellenText: `<p>Land, CO₂ and nutrients are global averages per 100 g of protein from <a href="https://ourworldindata.org/environmental-impacts-of-food" target="_blank" rel="noopener">Our World in Data</a> (CC BY), based on Poore and Nemecek, 2018: tofu 2.2 m² and 2.0 kg CO₂, pork 10.7 m² and 7.6 kg CO₂. Individual farms can do much better or worse.</p>
 <p>Simplified: everyone gets 50 g of protein a day, all of it from tofu or pork. In reality our diets are more varied, and pigs do not eat only soy.</p>
 <p>The state of the river is a game value. The direction is real: per unit of protein, pork causes about twelve times as much nutrient pollution of water as tofu on average.</p>
-<p>Pigs: 95.8 kg carcass weight, calculated from <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/02/PD26_049_413.html" target="_blank" rel="noopener">Destatis 2025</a>. Car: 164 g per person and km with 1.4 people, <a href="https://www.umweltbundesamt.de/themen/verkehr/emissionsdaten" target="_blank" rel="noopener">German Environment Agency 2024</a>.</p>
+<p>Pigs: 95.8 kg carcass weight, calculated from <a href="https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/02/PD26_049_413.html" target="_blank" rel="noopener">Destatis 2025</a>, as are the 123,000 animals a day (44.9 million a year). Ready for slaughter after about six months: <a href="https://www.landwirtschaft.de/fileadmin/SITE_MASTER/content/Bilder/Presse/Factsheet_Tierwohl_Zahlen_Daten_Fakten.pdf" target="_blank" rel="noopener">German Federal Information Centre for Agriculture</a>. Car: 164 g per person and km with 1.4 people, <a href="https://www.umweltbundesamt.de/themen/verkehr/emissionsdaten" target="_blank" rel="noopener">German Environment Agency 2024</a>.</p>
 <p>If you eat fully vegan, you also need vitamin B12.</p>`,
 } };

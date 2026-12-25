@@ -27,6 +27,7 @@ const sonne = new THREE.DirectionalLight(0xffe6bd, 3.1); sonne.position.set(-11,
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .03; sonne.shadow.radius = 2.2;
 szene.add(sonne); const himmel = wolken(); szene.add(himmel);
 
+let nah = 0, nahZiel = 0; const NAHPUNKT = new THREE.Vector3(4, .3, -4.4);
 let welt, andere = null, teilung = .5, B = 1, H = 1;
 const rahmen = { x: 0, y: 0, w: 1, h: 1, da: false };
 const ECKEN = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[a * LX * .97, -1.7, b * LZ * .97], [a * LX, 1.3, b * LZ]])).map(e => new THREE.Vector3(...e));
@@ -43,7 +44,10 @@ function einpassen(r, b, h) {
   himmel.children.forEach(w => w.rotation.y = Math.atan2(dir.x, dir.z));
   m = mess(hi);
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
-  kamera.setViewOffset(b, h, mx - (r.x + r.w / 2), my - (r.y + r.h / 2), b, h);
+  const ox = mx - (r.x + r.w / 2), oy = my - (r.y + r.h / 2), q = nah * nah * (3 - 2 * nah);
+  if (!q) { kamera.setViewOffset(b, h, ox, oy, b, h); return; }
+  const p = NAHPUNKT.clone().project(kamera), k = 1 / (1 + q * (hoch ? 1.5 : .9)), mitte = (von, f, m) => von + (f - m * k - von) * q;   // Ausschnitt um den Schlachthof
+  kamera.setViewOffset(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k);
 }
 function platz() {
   const kopf = $('kopf').getBoundingClientRect().bottom + 6, k = karte.innerHTML ? karte.getBoundingClientRect() : null;
@@ -80,7 +84,7 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
     liste.forEach(n => an('w-' + n, () => { leer(); dann(n); }));
   });
 }
-const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, lauf() { phase = 'lauf'; laeuft = true; } };
+const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
 const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel) }, FOLGE = Object.keys(KAPITEL);
 let kap, waermeZiel = 0;
 const EIGENE = { fluss: FLUSS, sommer: SOMMER };
@@ -89,7 +93,7 @@ function neu(vorschau = false) {
   runde++;
   for (const w of [welt, andere]) if (w) { szene.remove(w.g); w.g.traverse(o => { if (o.geometry !== undefined && !o.geometry.userData.geteilt) o.geometry.dispose(); }); }
   andere = null; welt = kap.neu(vorschau); welt.klang = n => Klang[n]?.(); szene.add(welt.g);
-  jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0;
+  jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0; nah = nahZiel = 0; rahmen.da = false;
   $('regler').hidden = $('schildL').hidden = $('schildR').hidden = $('werte').hidden = true;
 }
 function start() {
@@ -194,6 +198,7 @@ function takt(jetzt) {
   welt.schritt(dt); andere?.schritt(dt);
   const z = platz(), w = rahmen.da ? 1 - Math.exp(-dt * 7) : 1; rahmen.da = true;
   let anders = w === 1; for (const k of ['x', 'y', 'w', 'h']) { const d = z[k] - rahmen[k]; if (Math.abs(d) > .3) anders = true; rahmen[k] += d * w; }
+  if (nah !== nahZiel) { nah = nahZiel > nah ? Math.min(nahZiel, nah + dt / 1.2) : Math.max(nahZiel, nah - dt / 1.2); anders = true; }
   if (anders) einpassen(rahmen, B, H);
   if (andere) {
     const g = grenze(); Object.assign($('regler').style, { left: g + 'px', top: rahmen.y + 'px', height: rahmen.h + 'px' }); griff.setAttribute('aria-valuenow', Math.round(teilung * 100));

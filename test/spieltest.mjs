@@ -22,10 +22,11 @@ async function spiele([g, art, e1, e2], nr) {
     await bild('1saat', 60);
   } else await s.click('#alle');
   await s.waitForSelector('#w-' + art); await bild('2ernte'); await passt('ernte'); await s.click('#w-' + art);
+  if (art === 'schwein') { await s.waitForSelector('#abholen'); await bild('2abholen', 300); await passt('abholen'); await s.click('#abholen'); }
   await s.waitForSelector('#w-' + e1); await bild('3erstes'); await passt('erstes'); await s.click('#w-' + e1);
   await s.waitForSelector('#w-' + e2); await bild('4zweites', 6500); await passt('zweites'); await s.click('#w-' + e2);
   await s.waitForSelector('#teilen', { timeout: 20000 }); await bild('5ende', 5500); await passt('ende');
-  const st = await s.evaluate(() => window.__feld.stand), b = Z.bilanz({ art, e1, e2 }); pruefe(Math.abs(st.co2 - b.co2) < 1, n + ' CO2'); pruefe(Math.abs(st.fluss - b.fluss) < 5, n + ' Fluss ' + st.fluss);
+  const st = await s.evaluate(() => window.__feld.stand), b = Z.bilanz({ art, e1, e2 }); pruefe(Math.abs(st.co2 - b.co2) < 1, n + ' CO2'); pruefe(Math.abs(st.tiere - b.schweine) < 1, n + ' Schweine ' + st.tiere + ' statt ' + b.schweine); pruefe(Math.abs(st.fluss - b.fluss) < 5, n + ' Fluss ' + st.fluss);
   const zeit = await s.evaluate(() => new Promise(r => { let i = 0, t = performance.now(); const f = () => ++i < 60 ? requestAnimationFrame(f) : r((performance.now() - t) / 60); f(); }));
   console.log(n, 'ms je Bild', zeit.toFixed(1), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
   const g1 = await s.locator('#griff').boundingBox(); await s.mouse.move(g1.x + 24, g1.y + 24); await s.mouse.down(); await s.mouse.move(g1.x - 80, g1.y + 24, { steps: 4 }); await s.mouse.up(); await s.waitForTimeout(200);

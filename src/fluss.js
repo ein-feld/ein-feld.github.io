@@ -28,7 +28,7 @@ export function fluss(s) {
         s.$('n4').style.width = Math.min(100, a * 100 / 3.5) + '%'; s.$('n4').className = a > 1 ? 'zuviel' : ''; s.welt.schweineZahl(wahlN);
       };
       s.$('tiere').addEventListener('input', m); m();
-      s.an('nehmen', () => { weg.n = wahlN; s.welt.wagenV = 1; s.welt.flussZiel = Z.flussGuete(weg); s.werteAn(); s.leer(); s.lauf(); });
+      s.an('nehmen', () => { weg.n = wahlN; s.welt.wagenV = 1; s.welt.abholen(); s.welt.flussZiel = Z.flussGuete(weg); s.werteAn(); s.leer(); s.lauf(); });
     });
   }
   const nehme = (k, n) => {
@@ -38,7 +38,7 @@ export function fluss(s) {
   };
   /** Welt passend zum Weg; darf mehrmals gerufen werden */
   function bau(w, g) {
-    w.schweineZahl(g.n); w.guelleflecken(Math.max(0, (Z.aufFeld(g) - 120) / 300)); w.wagenV = g.e1 === 'weg' || g.e1 === 'annehmen' ? 2.6 : 1;
+    w.schweineZahl(g.n); w.abholen(); w.guelleflecken(Math.max(0, (Z.aufFeld(g) - 120) / 300)); w.wagenV = g.e1 === 'weg' || g.e1 === 'annehmen' ? 2.6 : 1;
     if (g.e2 === 'streifen') w.uferstreifen();
     if (g.e3 === 'filter') w.wasserwerk();
     w.flussZiel = Z.flussGuete(g);

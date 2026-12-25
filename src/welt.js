@@ -99,7 +99,8 @@ export class Welt {
     for (const s of [-.31, .31]) { t.push(teil(K, 0x8a5f3c, fx, .04, z0 + s * .8, 0, lang, .1, .08), teil(K, F.wand2, fx, .36, z0 + s, 0, lang, .05, .05)); for (let i = 0; i < 5; i++) t.push(teil(K, F.wand2, fx + (i - 2) * (lang - .1) / 4, .24, z0 + s, 0, .06, .28, .06)); }
     const w = [F.wand, F.wand2, F.wand3], d = [F.dach, F.dach2, F.dach3];
     const HAUS = [[3.35, 3.3, 1.57], [3.0, 5.0, 1.57], [2.95, 6.8, 1.57], [3.35, 8.4, 1.57], [6.2, 2.9, -1.57], [6.2, 4.6, -1.57], [6.2, 6.3, -1.57], [6.2, 8.1, -1.57]]; HAUS.forEach(([x, z, a], i) => t.push(...haus(x, z, a, w[i % 3], d[(i * 2) % 3], 1 + (i % 3) * .14)));
-    const BAUM = [[6.75, 3.75], [6.7, 7.2], [2.6, 5.9], [4.1, 7.6], [5.35, 5.45], [6.6, -8.4], [3.4, -8.3], [2.5, -6.6], [6.5, -6.8], [5.6, -7.6], [3.6, -7.2], [6.7, -.2]]; BAUM.forEach(([x, z]) => t.push(...baum(r, x, z, .8)));
+    const BAUM = [[6.75, 3.75], [6.7, 7.2], [2.6, 5.9], [4.1, 7.6], [5.35, 5.45], [6.6, -8.4], [3.4, -8.3], [2.5, -6.6], [6.5, -6.8], [5.6, -7.6], [3.6, -7.2], [6.7, -.2]]; const hain = []; BAUM.forEach(([x, z], i) => ([6, 7, 10].includes(i) ? hain : t).push(...baum(r, x, z, .8)));
+    this.hain = netz(hain); this.g.add(this.hain);   // diese drei Bäume weichen dem Schlachthof
     insel(this.g, HAUS, [...BAUM, ...PLATZ.slice(10, 20).map(([x, z]) => [x, z])]);
     this.schlote = HAUS.filter((_, i) => i % 3 === 0).map(([x, z, a], i) => { const c = Math.cos(a), s = Math.sin(a); return [x + .28 * c - .15 * s, 1.35, z - .28 * s - .15 * c]; });
     // Hecken, Blumen, Steine, Schilf und Laternen
@@ -140,6 +141,35 @@ export class Welt {
   }
   zweiterStall() { if (this.st2) return; this.st2 = this._bau([teil(K, F.dach2, 0, .5, 0, 0, 1.5, 1, 2.4), teil(DA, F.dunkel, 0, 1, 0, 0, 1.75, .6, 2.6), teil(K, F.wand, -.76, .4, 0, 0, .04, .8, .8)], 6.15, -3.3); }
   lager() { this._bau([teil(Z, F.metall, 0, .45, 0, 0, 1.5, .9, 1.5), teil(KE, F.wand3, 0, 1.05, 0, 0, 1.6, .35, 1.6)], 6.1, -5.6); }
+  /** Schlachthof: grau, ohne Fenster. Ein Lastwagen holt drei Schweine aus dem Auslauf, das Tor geht zu, er fährt leer zurück. */
+  schlachthof() {
+    if (this.sh) return; const grau = 0x9aa0a0, b = 0x6f1414;
+    this.sh = this._bau([teil(K, grau, 0, .55, 0, 0, 1.75, 1.1, 1.9), teil(K, 0x6f7678, 0, 1.13, 0, 0, 1.87, .1, 2.02), teil(K, F.metall, -.4, 1.28, -.3, 0, .5, .24, .4), teil(K, F.metall, .35, 1.26, -.5, 0, .36, .2, .36), teil(Z, 0x6f7678, -.6, 1.5, .55, 0, .16, .8, .16),
+      teil(K, 0x16191a, .38, .34, .95, 0, .62, .62, .02), teil(K, 0x6f7678, .38, .68, .98, 0, .74, .07, .1), teil(K, 0xc3c2ba, .1, .02, 1.2, 0, 1.75, .06, .52), teil(K, 0x3a4042, .1, .053, 1.4, 0, 1.1, .01, .06)], 3.3, -7.6);
+    this.tor = netz([teil(K, 0xc4cbcb, 0, -.3, 0, 0, .6, .6, .03), ...[-.12, -.24, -.36, -.48].map(y => teil(K, 0x9aa3a3, 0, y, .017, 0, .6, .015, .01))]); this.tor.position.set(.38, .65, .97); this.sh.add(this.tor);
+    this.blut = netz([[.4, 1.0, .34, .1], [.33, 1.05, .2, .1], [.44, 1.1, .1, .16], [.46, 1.2, .055, .2], [.43, 1.31, .05, .16], [.41, 1.39, .13, .06], [.2, 1.09, .05, .04], [.58, 1.15, .035, .035]].map(([x, z, w, l], i) => teil(Z, b, x, .053 + i * .0008, z, 0, w, .006, l))); this.blut.castShadow = false; this.blut.visible = false; this.blut.scale.z = .001; this.sh.add(this.blut);
+    this.trans = netz([teil(K, 0x59656b, 0, .3, .36, 0, .34, .36, .24), teil(K, 0x2c3b44, 0, .38, .485, 0, .28, .14, .01), teil(K, 0x7d878a, 0, .17, -.1, 0, .38, .08, .66), teil(K, 0x7d878a, 0, .57, -.1, 0, .38, .05, .66), ...[.3, .43].map(y => teil(K, 0x7d878a, 0, y, -.1, 0, .385, .035, .66)), ...[-.41, -.1, .21].map(z => teil(K, 0x7d878a, 0, .37, z, 0, .385, .4, .04)), ...[[-.16, .3], [.16, .3], [-.16, -.28], [.16, -.28]].map(([x, z]) => teil(K, F.dunkel, x, .09, z, 0, .08, .17, .17))]);
+    this.ladung = netz([-.27, .04].map(z => teil(KU, F.rosa, 0, .34, z, 0, .3, .26, .28))); this.trans.add(this.ladung); this.g.add(this.trans);
+    const sg = this.sgeo ?? schweinGeo(); this.zug = [0, 1, 2].map(() => { const m = new THREE.Mesh(sg, mat); m.castShadow = true; m.visible = false; this.g.add(m); return m; });
+    this.fahrt = null; this.touren = 0;
+  }
+  /** dann: läuft einmal, wenn das Tor nach der ersten Fahrt zu ist */
+  abholen(dann) { if (this.sh) this.fahrt ??= 0; this.torZu = dann; }
+  _schlachtSchritt(dt) {
+    const gr = this.sh.userData.gr ?? 1, da = gr > .02; this.hain.visible = !da; this.trans.visible = da; if (!da) { this.zug.forEach(m => m.visible = false); return; }
+    const vor = this.fahrt ?? 0, D = 11.5; if (this.fahrt != null) this.fahrt += dt; const t = this.fahrt ?? 0, n = Math.min(3, this.sauen.filter(m => m.userData.ziel !== 0).length), weich = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+    if (t >= D) { this.fahrt = 0; this.touren++; }
+    const kommt = s => vor < s && t >= s && this.touren < 2; if (kommt(.3) || kommt(3.7)) this.klang?.('grunz'); if (kommt(6)) this.klang?.('tor'); if (vor < 8.4 && t >= 8.4) { this.torZu?.(); this.torZu = null; }   // danach ist es still
+    this.trans.position.set(5.02, .04, -1.5 - 4.75 * weich(1.7, 3.3) + 4.75 * weich(7.6, 9.6)); this.trans.rotation.y = Math.PI * (1 - weich(7, 7.5) + weich(9.8, 10.3)); this.ladung.visible = t > 1.4 && t < 3.9;
+    const offen = weich(3.2, 3.7) - weich(5.6, 6); this.tor.scale.y = 1 - .86 * offen;
+    this.zug.forEach((m, i) => {
+      const a = (t - .1 - i * .35) / .9, h = (t - 3.4 - i * .4) / 1.4, geh = Math.abs(Math.sin(t * 11 + i)) * .035; m.visible = false; if (i >= n || this.fahrt == null) return;
+      if (a > 0 && a < 1) { m.visible = true; m.position.set(3.9 + a * 1.0, .05 + geh, -1.5 + (i - 1) * .12); m.rotation.y = Math.PI / 2; }
+      if (h > 0 && h < 1) { const w = Math.min(1, h / .62), tief = Math.max(0, (h - .62) / .38); m.visible = true; m.position.set(4.85 - w * 1.17, .06 + geh, -6.28 - tief * .75); m.rotation.y = -Math.PI / 2 - Math.PI / 2 * Math.min(1, tief * 4); }
+    });
+    this.sauen.slice(0, 3).forEach((m, i) => { if (this.fahrt == null) return; const s = (t < .1 + i * .35 ? 1 : weich(8 + i * .5, 10 + i * .5)) * (m.userData.gr ?? 1); m.visible = s > .02; m.scale.setScalar(Math.max(.001, s)); });
+    const rot = this.touren > 0 || t > 6.1; if (rot) { this.blut.visible = true; this.blut.scale.z += (1 - this.blut.scale.z) * Math.min(1, dt * 1.6); this.blut.position.z = 1 - this.blut.scale.z; }
+  }
   _brunnen() {
     this.g.add(Object.assign(netz([teil(Z, F.metall, 0, .2, 0, 0, .62, .4, .62), teil(Z, F.blau, 0, .405, 0, 0, .46, .02, .46), teil(K, F.holz, -.27, .5, 0, 0, .07, .95, .07), teil(K, F.holz, .27, .5, 0, 0, .07, .95, .07), teil(DA, F.dach, 0, .95, 0, 0, .95, .32, .8)])));
     this.g.children.at(-1).position.set(5.65, 0, 1.25);
@@ -208,7 +238,8 @@ export class Welt {
     if (n > 170 && !this.st2) this.zweiterStall();
     if (n > 380 && !this.st3) this.st3 = this._bau([teil(K, F.dach2, 0, .5, 0, 0, 1.5, 1, 2.2), teil(DA, F.dunkel, 0, 1, 0, 0, 1.75, .6, 2.4), teil(K, F.wand, -.76, .4, 0, 0, .04, .8, .8)], 6.15, -6.1);
     if (this.sauen) this.stall(c);
-    zeig(this.sta, n > 0); zeig(this.becken, n > 0); zeig(this.st2, n > 170); zeig(this.st3, n > 380); this.sauen?.forEach((m, i) => zeig(m, i < c));
+    if (n) this.schlachthof();
+    zeig(this.sta, n > 0); zeig(this.becken, n > 0); zeig(this.sh, n > 0); zeig(this.st2, n > 170); zeig(this.st3, n > 380); this.sauen?.forEach((m, i) => zeig(m, i < c));
   }
   guelleflecken(k) { this.fleck = Math.min(1, k); }
   uferstreifen() {
@@ -257,18 +288,19 @@ export class Welt {
     for (const m of this.leute) { const u = m.userData; u.z += u.v * dt; if (u.z > 8.6 || u.z < 1.9) u.v *= -1; m.position.set(u.x, .04 + Math.abs(Math.sin(z * 5 + u.p)) * .03, u.z); m.rotation.y = u.v > 0 ? 0 : Math.PI; }
     for (const m of this.sauen ?? []) { const u = m.userData; u.hopp = Math.max(0, u.hopp - dt * 2.2); m.position.set(u.x + Math.sin(z * .3 + u.p) * .1, .04 + Math.sin(u.hopp * Math.PI) * .45, u.z + Math.cos(z * .25 + u.p) * .1); m.rotation.y = u.a + Math.sin(z * .4 + u.p) * .5; }
     if (this.gwmat) {
-      for (const m of [this.sta, this.becken, this.st2, this.st3, ...(this.sauen ?? [])]) if (m?.userData.ziel != null) { const u = m.userData; u.gr += (u.ziel - u.gr) * Math.min(1, dt * 9); m.visible = u.gr > .02; m.scale.setScalar(Math.max(.001, u.gr)); }
+      for (const m of [this.sta, this.becken, this.sh, this.st2, this.st3, ...(this.sauen ?? [])]) if (m?.userData.ziel != null) { const u = m.userData; u.gr += (u.ziel - u.gr) * Math.min(1, dt * 9); m.visible = u.gr > .02; m.scale.setScalar(Math.max(.001, u.gr)); }
       this.gwmat.color.setHex(0x4fb3d9).lerp(new THREE.Color(0xb0487c), Math.min(1, Math.max(0, (this.nitrat - 20) / 90)));
       this.flecken.forEach(m => { const u = m.userData, ziel = this.fleck * 20 > u.i ? u.s : .001; u.a += (ziel - u.a) * Math.min(1, dt * 2); m.visible = u.a > .01; m.scale.setScalar(Math.max(.001, u.a)); });
       this.pumpt = Math.max(0, this.pumpt - dt * 2.4); this.hebel.rotation.z = -Math.sin(this.pumpt * Math.PI) * .7;
     }
+    if (this.sh) this._schlachtSchritt(dt);
     if (this.tropfen) {
       this.nass += (this.regnet - this.nass) * Math.min(1, dt * 2.5); this.tropfen.visible = this.nass > .03; this.tropfen.material.opacity = .65 * this.nass;
       if (this.tropfen.visible) { const m = new THREE.Matrix4(); this.tp.forEach((p, i) => { p[1] -= dt * 13; if (p[1] < 0) p[1] += 7; this.tropfen.setMatrixAt(i, m.makeTranslation(p[0], p[1], p[2])); }); this.tropfen.instanceMatrix.needsUpdate = true; }
     }
     if (this.plaetze) this._platzSchritt(dt, z);
     this.wagen.visible = this.wagenV > 0;
-    if (this.wagenV) { const p = (z * this.wagenV) % (LZ * 2 + 5); const zz = -LZ + p; this.wagen.visible = p < LZ + .4; this.wagen.position.set(4.62, .04, zz); }
+    if (this.wagenV) { const p = (z * this.wagenV) % (LZ * 2 + 5); const zz = -LZ + p; this.wagen.visible = p < LZ + .4 && !(this.sh?.visible && this.wagenV === 1 && zz < -7); this.wagen.position.set(4.62, .04, zz); }
   }
 }
 const PFUETZE = new THREE.CircleGeometry(.5, 20).rotateX(-Math.PI / 2).scale(1.45, 1, .8), PFUETZENMAT = new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: .15, transparent: true, opacity: .75 }); PFUETZE.userData.geteilt = true;

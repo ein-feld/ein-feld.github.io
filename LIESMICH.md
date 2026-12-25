@@ -7,7 +7,7 @@ Kurzes Browserspiel in Kapiteln, Deutsch und Englisch: „Ein Feld“ (Tofu oder
 - `src/welt.js`: das Dorf in 3D, `src/main.js`: der gemeinsame Ablauf, `src/feld.js` , `src/fluss.js` und `src/sommer.js`: die Kapitel
 - `src/natur.js`: Boden, Fluss, Wasserfall, Wolken, Wind (Bilder zum Anschauen: `node test/ansicht.mjs`)
 - Bauen: `npm install`, dann `npm run build` (ergibt eine einzige Datei ohne Internetzugriff)
-- Prüfen: `npm test` spielt 16 Wege in Edge durch, Bilder liegen in `test/bilder/`; `node test/tempo.mjs` misst die Geschwindigkeit
+- Prüfen: `npm test` spielt 16 Wege in Edge durch, Bilder liegen in `test/bilder/`; `node test/tempo.mjs` misst die Geschwindigkeit, `node test/schlachthof.mjs` fotografiert den Weg zum Schlachthof
 
 Fluss, Nitratwerte und Temperaturen sind Spielrechnungen, der Rest ist aus Quellen berechnet.
 - Am Handy testen: `Handytest.cmd` doppelt anklicken und den QR-Code scannen (gleiches WLAN)
