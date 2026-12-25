@@ -1,0 +1,60 @@
+:root { --tinte:#1f3329; --leise:#57685e; --papier:#fffdf6; --linie:#dfe3d3; --gruen:#2c7a4b; --gelb:#f4c64e; }
+* { box-sizing:border-box; margin:0; }
+[hidden] { display:none !important; }
+html,body { height:100%; overflow:hidden; }
+body { font:16px/1.45 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Variable Text","Segoe UI",Roboto,sans-serif; color:var(--tinte);
+  background:linear-gradient(#bfe0e6,#e9f0dc 75%); -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+#bild { position:fixed; inset:0; width:100%; height:100%; touch-action:none; }
+button { font:inherit; color:inherit; cursor:pointer; border:0; }
+:focus-visible { outline:3px solid #1d64c8; outline-offset:2px; }
+#kopf { position:fixed; top:0; left:0; right:0; padding:calc(10px + env(safe-area-inset-top)) 12px 0; display:flex; gap:8px; align-items:flex-start; justify-content:flex-end; pointer-events:none; }
+#kopf > * { pointer-events:auto; }
+#knoepfe { display:flex; gap:6px; }
+#knoepfe button { background:var(--papier); border-radius:12px; min-width:44px; height:44px; font-weight:700; font-size:14px; display:grid; place-items:center; }
+#knoepfe svg { width:20px; height:20px; }
+#werte { flex:1; max-width:520px; margin-right:auto; background:var(--papier); border-radius:14px; padding:8px 12px 9px; }
+#werte .jahr { font-weight:800; font-size:14px; display:flex; align-items:center; gap:10px; }
+#werte .jahr i { flex:1; height:5px; border-radius:3px; background:var(--linie); overflow:hidden; }
+#werte .jahr i b { display:block; height:100%; background:var(--gelb); }
+#werte dl { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:5px; }
+#werte dt { font-size:12px; color:var(--leise); white-space:nowrap; }
+#werte dd { font-weight:800; font-size:16px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#karte { position:fixed; left:50%; bottom:calc(12px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(460px,calc(100% - 20px)); max-height:56vh; overflow:auto;
+  background:var(--papier); border-radius:20px; padding:18px; box-shadow:0 10px 30px #1f332926; overscroll-behavior:contain; }
+#karte:empty { display:none; }
+#karte.neu { animation:hoch .35s cubic-bezier(.2,.9,.3,1.1); }
+@keyframes hoch { from { opacity:0; translate:0 24px; } }
+h1 { font-size:42px; line-height:1; letter-spacing:-.02em; font-weight:850; }
+h2 { font-size:22px; line-height:1.15; font-weight:800; }
+h3 { font-size:17px; font-weight:800; margin-top:22px; }
+p { margin-top:7px; text-wrap:pretty; }
+.leise { color:var(--leise); font-size:14px; }
+.haupt { display:block; width:100%; margin-top:14px; padding:14px; border-radius:14px; background:var(--gruen); color:#fff; font-weight:800; font-size:17px; }
+.neben { display:block; width:100%; margin-top:8px; padding:12px; border-radius:14px; background:#eaf0df; font-weight:700; }
+.wahl { display:grid; gap:8px; margin-top:12px; }
+.wahl.zwei { grid-template-columns:1fr 1fr; }
+.wahl button { text-align:left; background:#f1f4e6; border:2px solid var(--linie); border-radius:14px; padding:11px 13px; line-height:1.3; }
+.wahl b { display:block; font-size:17px; }
+.wahl span { font-size:14px; color:var(--leise); }
+@media (hover:hover) { .wahl button:hover { border-color:var(--gruen); } .haupt:hover { background:#236540; } .neben:hover { background:#dfe8cf; } }
+table { width:100%; border-collapse:collapse; margin-top:12px; font-variant-numeric:tabular-nums; }
+th { text-align:right; font-size:13px; line-height:1.2; vertical-align:bottom; padding:0 0 6px 6px; }
+th small { display:block; font-weight:500; color:var(--leise); font-size:12px; }
+td { border-top:1px solid var(--linie); padding:7px 0; text-align:right; font-weight:800; font-size:17px; white-space:nowrap; padding-left:6px; }
+td:first-child { text-align:left; font-weight:500; font-size:14px; white-space:normal; padding-left:0; }
+input[type=range] { width:100%; height:36px; accent-color:var(--gruen); margin-top:4px; }
+ol { padding-left:22px; margin-top:6px; } li { margin-top:4px; }
+details { margin-top:18px; font-size:14px; } summary { cursor:pointer; font-weight:700; padding:6px 0; }
+a { color:#1b5e8a; }
+#regler { position:fixed; width:0; border-left:3px solid #fff; pointer-events:none; }
+#griff { position:absolute; top:50%; left:-1.5px; width:48px; height:48px; margin:-24px; border-radius:50%; background:#fff; box-shadow:0 3px 12px #0003; pointer-events:auto; cursor:ew-resize; touch-action:none; display:grid; place-items:center; }
+#griff svg { width:24px; }
+.schild { position:fixed; background:var(--tinte); color:#fff; font-weight:700; font-size:14px; padding:5px 11px; border-radius:10px; pointer-events:none; }
+.schild small { font-weight:500; opacity:.85; }
+@media (min-width:900px) {
+  #karte.breit { left:auto; right:16px; transform:none; bottom:16px; top:70px; max-height:none; width:420px; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #karte { left:auto; right:10px; transform:none; width:min(400px,48%); max-height:calc(100% - 74px); }
+}
+@media (prefers-reduced-motion:reduce) { #karte.neu { animation:none; } }
