@@ -9,7 +9,7 @@ export function milch(s) {
     if (!hilft || !s.welt.versuch(versuche >= 3)) return; versuche++; s.Klang.plopp(versuche);
     if (versuche === 4) { hilft = false; s.spaeter(() => s.wahl('wem', 'wemText', ['trennen', 'spaeter', 'hafer'], n => {
       weg.a = n; if (n === 'hafer') los(); else s.welt.trennen(n === 'spaeter', () => karte(n === 'spaeter' ? 'ruftSpaet' : 'ruft', los));
-    }), 3.4); }
+    }, { zwei: true }), 3.4); }
   }
   function geburt() {
     hilft = true; s.nah(1);
@@ -18,10 +18,10 @@ export function milch(s) {
   function karte(k, dann) { s.zeige(() => { s.karte(`<h2>${T()[k]}</h2><p>${T()[k + 'Text']}</p><button class="haupt" id="still">${T().weiter}</button>`); s.an('still', () => { s.leer(); dann(); }); }); }
   function los() { x = Z.milchStart(weg); s.werteAn(); weiter(); }
   function bulle() {
-    s.wahl('bulle', 'bulleText', ['mast', 'hof', 'schluss'], n => { weg.b = n === 'schluss' ? 'hafer' : n; const f = () => { x = Z.milchKalb(x, weg); weiter(); }; if (n === 'mast') { s.nah(1); s.welt.kalbHolen(f); } else f(); });
+    s.wahl('bulle', 'bulleText', ['mast', 'hof', 'schluss'], n => { weg.b = n === 'schluss' ? 'hafer' : n; const f = () => { x = Z.milchKalb(x, weg); weiter(); }; if (n === 'mast') { s.nah(1); s.welt.kalbHolen(f); } else f(); }, { zwei: true });
   }
   function berta() {
-    s.wahl('berta', 'bertaText', ['schlachten', 'gnade', 'schluss'], n => { weg.c = n === 'schluss' ? 'hafer' : n; const f = () => { x = Z.milchBerta(x, weg); weiter(); }; if (n === 'schlachten') { s.nah(1); s.welt.bertaHolen(() => karte('glocke', f)); } else f(); });
+    s.wahl('berta', 'bertaText', ['schlachten', 'gnade', 'schluss'], n => { weg.c = n === 'schluss' ? 'hafer' : n; const f = () => { x = Z.milchBerta(x, weg); weiter(); }; if (n === 'schlachten') { s.nah(1); s.welt.bertaHolen(() => karte('glocke', f)); } else f(); }, { zwei: true });
   }
   return {
     id: 'milch', teilung: .77,

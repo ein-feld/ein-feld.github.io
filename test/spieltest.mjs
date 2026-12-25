@@ -107,7 +107,7 @@ async function milch([g, a, b, c], nr) {
   s.setDefaultTimeout(90000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
   const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
-  const weiter = async (id, b) => { await s.waitForSelector(id); await bild(b, 500); await passt(b); await s.click(id); };
+  const weiter = async (id, b) => { await s.waitForSelector(id); await bild(b, 500); await passt(b); if (g !== 'quer' && await s.$('.wahl')) pruefe(await s.evaluate(() => { const k = document.getElementById('karte'); return k.scrollHeight <= k.clientHeight + 2; }), `${n} ${b}: Antworten abgeschnitten`); await s.click(id); };
   await s.goto(url + '#milch'); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#alle'); await bild('1geburt', 2200); await passt('geburt');
   if (nr === 0) { for (let i = 0; i < 80 && !await s.$('#w-' + a); i++) { const [x, y] = await s.evaluate(() => window.__feld.bild(0)); await s.mouse.click(x, y); await s.waitForTimeout(500); } } else await s.click('#alle');   // Kalb antippen, bis es steht
   await weiter('#w-' + a, '2wem'); if (a !== 'hafer') { await bild('3szene', 4000); await weiter('#still', '3ruft'); }
