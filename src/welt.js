@@ -8,15 +8,26 @@ const F = { erde:0x8a5c3b, erde2:0x744a2e, gras:0x8fbf5c, gras2:0x7fb053, soja:0
   sand:0xe6d3a0, strasse:0xc9b48a, wand:0xfaf1de, wand2:0xf1d9b5, wand3:0xdfe9e6, dach:0xd4604a, dach2:0xc24f45, dach3:0x4d7f95, holz:0x9a6b45, rosa:0xf0a3a3, rosa2:0xdc8486,
   metall:0xb9c4c4, dunkel:0x3d4a44, weiss:0xffffff, gelb:0xf4c64e, stumpf:0xc49a6c, guelle:0x5e4a2a, blau:0x5aa7c4 };
 
+/** Kasten mit gerundeten Kanten in echter Größe */
+function rund(a, b, c) {
+  const h = [a / 2, b / 2, c / 2], r = Math.min(.055, Math.min(a, b, c) * .24), p = [], n = [], ecke = (s, k) => [0, 1, 2].map(i => s[i] * (i === k ? h[i] : h[i] - r));   // Eckpunkt s auf der Fläche mit Achse k
+  const drei = l => { const [A, B, C] = l.map(q => q[0]), u = B.map((v, i) => v - A[i]), w = C.map((v, i) => v - A[i]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const [q, k] of m.reduce((s, v, i) => s + v * (A[i] + B[i] + C[i]), 0) < 0 ? [l[0], l[2], l[1]] : l) { p.push(...q); n.push(...k); } };
+  const nor = (s, k) => [0, 1, 2].map(i => i === k ? s[i] : 0), e = (s, k) => [ecke(s, k), nor(s, k)], vier = (a, b, c, d) => { drei([a, b, c]); drei([a, c, d]); };
+  for (let k = 0; k < 3; k++) { const i = (k + 1) % 3, j = (k + 2) % 3, S = (x, y, z) => { const s = []; s[k] = x; s[i] = y; s[j] = z; return s; };
+    for (const x of [-1, 1]) { vier(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([y, z]) => e(S(x, y, z), k))); for (const y of [-1, 1]) vier(e(S(x, y, -1), k), e(S(x, y, 1), k), e(S(x, y, 1), i), e(S(x, y, -1), i)); } }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) drei([0, 1, 2].map(k => e([x, y, z], k)));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); return g;
+}
+const GLATT = { 0x3f7f9c: 1, 0x2c3b44: 1, 0x5aa7c4: .8, 0xb9c4c4: .55, 0x7d878a: .45, 0xc4cbcb: .5, 0x6f1414: .3, 0xf4f6f4: .55, 0x59656b: .5, 0xd9534f: .5, 0x3f7fbf: .5, 0xf0b63c: .5, 0x56606a: .55, 0x7fa9a0: .5, 0xf2f2ee: .5, 0xf4c64e: .4 };   // Glas, Blech, Lack
 function teil(geo, farbe, x = 0, y = 0, z = 0, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  let g; if (geo === K && Math.min(sx, sy, sz) >= .1) { g = rund(sx, sy, sz); sx = sy = sz = 1; } else g = geo.index ? geo.toNonIndexed() : geo.clone();
   g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0)), new THREE.Vector3(sx, sy, sz)));
   g.deleteAttribute('uv');
   const c = new THREE.Color(farbe), n = g.attributes.position.count, a = new Float32Array(n * 3);
   const P = g.attributes.position;   // nach unten etwas dunkler: weicher Übergang zum Boden
   for (let i = 0; i < n; i++) { const h = P.getY(i), k = h < 0 ? 1 : .8 + .2 * Math.min(1, h / .5); a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * Math.min(1, k + .03); }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  g.setAttribute('weh', new THREE.BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('weh', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('glatt', new THREE.BufferAttribute(new Float32Array(n).fill(GLATT[farbe] ?? 0), 1));
   return g;
 }
 /** Laub und Halme: oben hell und warm, unten dunkel und kühl, bewegt sich im Wind */
@@ -52,7 +63,7 @@ const MACHE = {
   acker(r) { const t = [boden(F.erde)]; for (let i = 0; i < 6; i++) t.push(teil(KU, 0x9d6d47, -.78 + i * .312, .075, 0, 0, .25, .12, T - .02)); return t; },
   soja(r) { const t = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const g = .24 + r() * .09; t.push(gruen(I, r() < .5 ? F.soja : F.soja2, -.78 + i * .312, .12 + g * .45, -1 + j * .285, r() * 3, g * 1.12, g * 1.25, g * 1.12, .05)); } return t; },
   wald(r) { const t = []; for (let i = 0; i < 5; i++) { const g = .16 + r() * .14; t.push(gruen(I, r() < .5 ? F.laub2 : F.laub3, (r() - .5) * 1.7, g * .3, (r() - .5) * 2.1, 0, g * 1.3, g, g * 1.3)); } for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(...baum(r, x + (r() - .5) * .2, z + (r() - .5) * .2)); return t; },
-  korn(r) { const t = []; for (let i = 0; i < 11; i++) for (let j = 0; j < 14; j++) { const h = .32 + r() * .12; t.push(gruen(HALM, [0xffe08a, 0xf5d070, 0xffeaa6][Math.floor(r() * 3)], -.86 + i * .172 + (r() - .5) * .05, .08 + h / 2, -1.08 + j * .166 + (r() - .5) * .05, r() * 3, .17, h, .17, .09, false)); } return t; },
+  korn(r) { const t = []; for (let i = 0; i < 11; i++) for (let j = 0; j < 14; j++) { const h = .32 + r() * .12; t.push(gruen(HALM, [0xffe08a, 0xf5d070, 0xffeaa6][Math.floor(r() * 3)], -.86 + i * .172 + (r() - .5) * .05, .08 + h / 2, -1.08 + j * .166 + (r() - .5) * .05, r() * 3, .17, h, .17, .09)); } for (const g of t.slice(1)) { const a = g.attributes.color.array; for (let i = 0; i < a.length; i++) a[i] *= [2.5, 2.15, 1.3][i % 3]; } return t; },
   stumpf(r) { const t = []; for (const [x, z] of [[-.55, -.75], [.45, -.85], [-.1, -.15], [.6, .05], [-.6, .5], [.2, .75]]) t.push(teil(Z, F.stamm, x, .15, z, 0, .22, .16, .22), teil(Z, 0xe0bd8c, x, .235, z, 0, .18, .02, .18)); return t; },
 };
 const PLATZ = []; // 20 Kacheln: 0–9 Felder (vorn), 10–19 Wald
@@ -69,7 +80,7 @@ const schweinGeo = () => mergeGeometries([teil(KU, F.rosa, 0, .21, 0, 0, .27, .2
   teil(KE, F.rosa2, -.07, .36, .2, 0, .07, .09, .05), teil(KE, F.rosa2, .07, .36, .2, 0, .07, .09, .05),
   teil(K, F.dunkel, -.05, .29, .315, 0, .025, .03, .02), teil(K, F.dunkel, .05, .29, .315, 0, .025, .03, .02),
   ...[[-.07, -.12], [.07, -.12], [-.07, .12], [.07, .12]].map(([x, z]) => teil(K, F.rosa2, x, .06, z, 0, .06, .13, .06))]);
-const menschGeo = (f, haar) => mergeGeometries([teil(Z, f, 0, .15, 0, 0, .15, .22, .11), teil(KU, 0xe0ab84, 0, .33, 0, 0, .13, .14, .13), teil(KU, haar, 0, .355, -.015, 0, .145, .12, .14), teil(K, F.dunkel, -.035, .03, 0, 0, .045, .08, .05), teil(K, F.dunkel, .035, .03, 0, 0, .045, .08, .05)]);
+const menschGeo = (f, haar) => mergeGeometries([teil(KU, f, 0, .2, 0, 0, .15, .16, .12), teil(Z, f, 0, .13, 0, 0, .15, .15, .115), ...[-.085, .085].map(x => teil(KU, f, x, .18, .01, 0, .05, .15, .06)), teil(KU, 0xe0ab84, 0, .33, 0, 0, .13, .14, .13), teil(KU, haar, 0, .355, -.015, 0, .145, .12, .14), teil(K, F.dunkel, -.035, .03, 0, 0, .045, .08, .05), teil(K, F.dunkel, .035, .03, 0, 0, .045, .08, .05)]);
 const fischGeo = () => mergeGeometries([teil(KU, 0xf0924c, 0, 0, 0, 0, .1, .15, .32), teil(KE, 0xe07a35, 0, 0, -.2, 0, .05, .16, .15, Math.PI / 2)]);
 
 export class Welt {

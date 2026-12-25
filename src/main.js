@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Welt, LX, LZ } from './welt.js';
 import { U, wolken } from './natur.js';
+import { himmelslicht, maler } from './bild.js';
 import { feld } from './feld.js';
 import { fluss } from './fluss.js';
 import { sommer } from './sommer.js';
@@ -22,10 +23,21 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, a
 catch { karte.innerHTML = '<h2>WebGL</h2><p>Dieser Browser kann das Spiel nicht anzeigen. / This browser cannot display the game.</p>'; throw new Error('kein WebGL'); }
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false;
 const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(26, 1, 1, 200);
-szene.add(new THREE.HemisphereLight(0xd6ebff, 0xb0b483, 1.75));
-const sonne = new THREE.DirectionalLight(0xffe6bd, 3.1); sonne.position.set(-11, 15, 6); sonne.castShadow = true;
+szene.environment = himmelslicht(renderer); const halbkugel = new THREE.HemisphereLight(0xcfe4ff, 0xb0a878, .5); szene.add(halbkugel);
+const sonne = new THREE.DirectionalLight(0xffd9a0, 3.7); sonne.position.set(-11, 13, 6); sonne.castShadow = true;
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .03; sonne.shadow.radius = 2.2;
 szene.add(sonne); const himmel = wolken(); szene.add(himmel);
+const kunst = maler(renderer, szene, kamera); if (new URLSearchParams(location.search).has('einfach')) kunst.stufe = 1;
+const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
+/** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
+function stimmung() { const k = nah * (1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); sonne.intensity = 3.7 - 1.7 * k; szene.environmentIntensity = .55 + .1 * k; }
+/** Zu langsam? Erst die weichen Eckenschatten weglassen, dann weniger Bildpunkte */
+let langsam = 0, gezaehlt = 0, ruhe = 2.5;
+function sparen(ms) {
+  if (schnell || kunst.stufe > 1 || ms > 250) return; if (ruhe > 0) { ruhe -= ms / 1000; return; }
+  gezaehlt++; if (ms > 24) langsam++; if (gezaehlt < 90) return;
+  if (langsam > 55) { kunst.stufe++; if (kunst.stufe === 2) groesse(); ruhe = 1.5; } langsam = gezaehlt = 0;
+}
 
 let nah = 0, nahZiel = 0; const NAHPUNKT = new THREE.Vector3(4, .3, -4.4);
 let welt, andere = null, teilung = .5, B = 1, H = 1;
@@ -55,17 +67,13 @@ function platz() {
   if (k) { if (k.left > B * .45 && k.left > 380) w = k.left; else h = karte.classList.contains('neu') ? H - karte.offsetHeight - 20 : k.top - 8; }
   return { x: 8, y: kopf, w: Math.max(120, w - 16), h: Math.max(120, h - kopf) };
 }
-function male(b, h) {
-  renderer.setScissorTest(false); renderer.clear();
-  if (!andere) { welt.g.visible = true; renderer.render(szene, kamera); return; }
-  const x = Math.round(b * 0 + grenze() * b / B);
-  renderer.setScissorTest(true);
-  welt.g.visible = true; andere.g.visible = false; renderer.setScissor(0, 0, x, h); renderer.render(szene, kamera);
-  welt.g.visible = false; andere.g.visible = true; renderer.setScissor(x, 0, b - x, h); renderer.render(szene, kamera);
-  renderer.setScissorTest(false);
+const zeigeWelt = w => () => { welt.g.visible = w === welt; if (andere) andere.g.visible = w === andere; };
+function male() {
+  stimmung(); const x = Math.min(1, Math.max(0, grenze() / B));
+  kunst.male(andere ? [[zeigeWelt(welt), 0, x], [zeigeWelt(andere), x, 1]] : [[zeigeWelt(welt), 0, 1]], U.waerme.value);
 }
 const grenze = () => rahmen.x + teilung * rahmen.w;
-function groesse() { B = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(B, H, false); rahmen.da = false; }
+function groesse() { B = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, kunst.stufe > 1 ? 1.25 : 2)); renderer.setSize(B, H, false); rahmen.da = false; }
 addEventListener('resize', groesse);
 
 // ---------- Ablauf, gemeinsam für alle Kapitel ----------
@@ -139,10 +147,10 @@ function teilbild() {
   const c = document.createElement('canvas'), W = 1080, HH = 1350, h = 520; c.width = W; c.height = HH;
   const x = c.getContext('2d'), v = x.createLinearGradient(0, 0, 0, HH); v.addColorStop(0, '#bfe0e6'); v.addColorStop(1, '#e9f0dc'); x.fillStyle = v; x.fillRect(0, 0, W, HH);
   const schrift = (g, s) => `${g} ${s}px "Segoe UI","Roboto","Helvetica Neue",sans-serif`;
-  renderer.setPixelRatio(1); renderer.setSize(W, h, false); einpassen({ x: 330, y: 8, w: 740, h: h - 16 }, W, h); renderer.setScissorTest(false); himmel.visible = false; const warm = U.waerme.value; U.waerme.value = kap.id === 'sommer' ? 1 : 0;
+  renderer.setPixelRatio(1); renderer.setSize(W, h, false); einpassen({ x: 330, y: 8, w: 740, h: h - 16 }, W, h); himmel.visible = false; const warm = U.waerme.value; U.waerme.value = kap.id === 'sommer' ? 1 : 0;
   x.fillStyle = '#1f3329'; x.font = schrift(800, 62); T.teilenKopf.forEach((t, i) => x.fillText(t, 54, 104 + i * 72));
   [welt, andere].forEach((w, i) => {
-    welt.g.visible = w === welt; andere.g.visible = w === andere; renderer.clear(); renderer.render(szene, kamera);
+    kunst.male([[zeigeWelt(w), 0, 1]], U.waerme.value);
     const y = 220 + i * (h + 10), b = kap.zeilen()[i]; x.drawImage(renderer.domElement, 0, y);
     const n = kap.namen()[i]; x.fillStyle = '#1f3329'; x.font = schrift(800, 42); x.fillText(n[0].toUpperCase() + n.slice(1), 54, y + 90);
     (kap.id !== 'feld' ? b.slice(1) : b.slice(0, 3)).forEach(([t, a], j) => { x.font = schrift(800, 50); x.fillText(a, 54, y + 180 + j * 108); x.font = schrift(500, 26); x.fillText(t, 54, y + 214 + j * 108); });
@@ -186,7 +194,7 @@ $('ton').addEventListener('click', () => { Klang.starte(); tonAn = Klang.umschal
 const JE_JAHR = schnell ? .2 : 2.6; let zuletzt = performance.now(), hud = 0;
 function takt(jetzt) {
   requestAnimationFrame(takt);
-  const dt = Math.min(.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
+  sparen(jetzt - zuletzt); const dt = Math.min(.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
   if (laeuft) {
     const vor = Math.floor(jahr), e = kap.ereignisse[erledigt], dj = Math.min(dt / JE_JAHR, (e?.bei ?? 10) - jahr); jahr += dj; kap.schritt(dj);
     if (Math.floor(jahr) > vor && jahr < 10) Klang.jahr();
@@ -205,7 +213,7 @@ function takt(jetzt) {
     const g = grenze(); Object.assign($('regler').style, { left: g + 'px', top: rahmen.y + 'px', height: rahmen.h + 'px' }); griff.setAttribute('aria-valuenow', Math.round(teilung * 100));
     $('schildL').style.cssText = `left:${rahmen.x + 4}px;top:${rahmen.y + 4}px`; $('schildR').style.cssText = `right:${B - rahmen.x - rahmen.w + 4}px;top:${rahmen.y + rahmen.h - 36}px`;
   }
-  male(B, H);
+  male();
 }
 groesse(); start(); requestAnimationFrame(takt);
-window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
+window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };

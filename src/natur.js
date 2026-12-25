@@ -19,10 +19,10 @@ const waermeZeile = heiss => `#include <opaque_fragment>
 function lebendig(m, wind) {
   m.onBeforeCompile = s => {
     s.uniforms.uZeit = U.zeit; s.uniforms.uWaerme = U.waerme;
-    s.vertexShader = 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + (wind ? 'attribute float weh;' : '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + (wind ? 'attribute float weh,glatt; varying float vGlatt;' : '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${wind ? '\nvGlatt=glatt;' : ''}
       vec3 ort=(modelMatrix*vec4(transformed,1.)).xyz; vOrt=ort.xz; vHeiss=${wind ? 'weh>0.?.12:weh<0.?-weh:.42' : '0.'};
       ${wind ? 'float bo=sin(uZeit*1.5+ort.x*.55+ort.z*.4)+.45*sin(uZeit*3.7+ort.x*1.7); transformed.x+=bo*max(weh,0.); transformed.z+=bo*max(weh,0.)*.5;' : ''}`);
-    s.fragmentShader = 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + RAUSCHEN + WAERME + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = (wind ? 'varying float vGlatt;' : '') + 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + RAUSCHEN + WAERME + '\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (wind ? '\nroughnessFactor=mix(roughnessFactor,.12,vGlatt);' : '')).replace('#include <color_fragment>', `#include <color_fragment>
       diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.82,.92),smoothstep(.56,.74,rau(vOrt*.17+vec2(uZeit*.045,-uZeit*.02))));`).replace('#include <opaque_fragment>', waermeZeile(wind ? 'vHeiss' : '.24+.36*smoothstep(-.12,.12,texture2D(map,vMapUv).r-texture2D(map,vMapUv).g)'));
   };
   m.customProgramCacheKey = () => 'lebendig' + wind;
@@ -51,7 +51,7 @@ function band(tief, farbig = true) {
   const r = zufall(8), p = [], c = [], n = UMRISS.length, stufen = tief.map(([y, ein, f, un]) => UMRISS.map(([x, h, z]) => { const k = 1 - (ein + (r() - .5) * un) / 8, F = new THREE.Color(f).multiplyScalar(1 + (r() - .5) * un * 1.1); return [x * k, y === null ? h : Math.min(h, y + (r() - .5) * un * .5), z * k, F]; }));
   for (let s = 0; s < stufen.length - 1; s++) for (let i = 0; i < n; i++) { const a = stufen[s][i], b = stufen[s][(i + 1) % n], d = stufen[s + 1][i], e = stufen[s + 1][(i + 1) % n], F = d[3]; for (const v of [a, d, b, b, d, e]) { p.push(v[0], v[1], v[2]); c.push(F.r, F.g, F.b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals();
-  if (farbig) { g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('weh', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3), 1)); }
+  if (farbig) { g.setAttribute('glatt', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3), 1)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('weh', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3), 1)); }
   g.userData.geteilt = true; return g;
 }
 

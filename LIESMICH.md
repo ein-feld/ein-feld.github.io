@@ -11,3 +11,4 @@ Kurzes Browserspiel in Kapiteln, Deutsch und Englisch: „Ein Feld“ (Tofu oder
 
 Fluss, Nitratwerte und Temperaturen sind Spielrechnungen, der Rest ist aus Quellen berechnet.
 - Am Handy testen: `Handytest.cmd` doppelt anklicken und den QR-Code scannen (gleiches WLAN)
+- Grafik: `src/bild.js` macht Himmelslicht und weiche Eckenschatten; bei langsamen Geräten fallen sie automatisch weg (Stufe 1), dann sinkt die Auflösung (Stufe 2). `?einfach` erzwingt Stufe 1, `node test/sparen.mjs` prüft die Automatik, `node test/vergleich.mjs` legt zwei Bilder nebeneinander
