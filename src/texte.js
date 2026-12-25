@@ -1,6 +1,7 @@
 export const TEXTE = {
 de: {
   kapitel: 'Kapitel', naechstes: n => `Weiter: ${n}`, namen: { feld: 'Ein Feld', fluss: 'Ein Fluss', sommer: 'Ein Sommer', ei: 'Ein Ei', milch: 'Ein Glas Milch', schuhe: 'Ein Paar Schuhe' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
+  bildWeg: 'Das Bild ist weg', bildWegText: 'Dein Browser kann die 3D-Grafik gerade nicht anzeigen. Schließ andere Tabs und Apps und lade neu. Hilft das nicht, schließ den Browser ganz und öffne ihn wieder.', neuLaden: 'Neu laden',
   titel: 'Ein Feld', unter: 'Ein Dorf, zehn Felder, eine Entscheidung. Was wird in zehn Jahren daraus?',
   los: 'Losspielen', dauer: 'Dauert etwa zwei Minuten', hinweis: 'Zeigt, wie Tiere getötet werden.', ton: 'Ton', tonAus: 'Ton ist aus',
   saeen: 'Säe die Sojabohnen', saeenText: 'Streich mit dem Finger oder der Maus über die braunen Felder.', saeenAlle: 'Alle Felder säen',
@@ -41,6 +42,7 @@ de: {
 },
 en: {
   kapitel: 'Chapters', naechstes: n => `Next: ${n}`, namen: { feld: 'One Field', fluss: 'One River', sommer: 'One Summer', ei: 'One Egg', milch: 'One Glass of Milk', schuhe: 'One Pair of Shoes' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
+  bildWeg: 'The picture is gone', bildWegText: 'Your browser cannot show the 3D graphics right now. Close other tabs and apps, then reload. If that does not help, close the browser completely and open it again.', neuLaden: 'Reload',
   titel: 'One Field', unter: 'One village, ten fields, one decision. What will it look like in ten years?',
   los: 'Play', dauer: 'Takes about two minutes', hinweis: 'Shows animals being killed.', ton: 'Sound', tonAus: 'Sound is off',
   saeen: 'Sow the soybeans', saeenText: 'Swipe across the brown fields with your finger or mouse.', saeenAlle: 'Sow all fields',

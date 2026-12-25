@@ -32,16 +32,21 @@ document.addEventListener('click', e => { const a = e.target.closest?.('[data-re
 recht.addEventListener('click', e => { if (e.target === recht || e.target === recht.lastElementChild) recht.close(); });
 
 // ---------- Bild ----------
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, alpha: true }); }
-catch { karte.innerHTML = '<h2>WebGL</h2><p>Dieser Browser kann das Spiel nicht anzeigen. / This browser cannot display the game.</p>' + rechtLinks(); zeigeRecht(location.hash.slice(1)); throw new Error('kein WebGL'); }
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false;
+let renderer, kunst;
+function neuerRenderer() {
+  const r = new THREE.WebGLRenderer({ canvas: $('bild'), antialias: true, alpha: true });
+  r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false; return r;
+}
+function keinBild() {
+  $('bild').style.visibility = 'hidden'; zeigeKarte(`<h2>${T.bildWeg}</h2><p>${T.bildWegText}</p><button class="haupt" id="laden">${T.neuLaden}</button>${rechtLinks()}`); $('laden').addEventListener('click', () => location.reload());
+}
+try { renderer = neuerRenderer(); } catch { keinBild(); zeigeRecht(location.hash.slice(1)); throw new Error('kein WebGL'); }
 const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(26, 1, 1, 200);
 szene.environment = himmelslicht(renderer); const halbkugel = new THREE.HemisphereLight(0xcfe4ff, 0xb0a878, .5); szene.add(halbkugel);
 const sonne = new THREE.DirectionalLight(0xffd9a0, 3.7); sonne.position.set(-11, 13, 6); sonne.castShadow = true;
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -.0006; sonne.shadow.normalBias = .03; sonne.shadow.radius = 2.2;
 szene.add(sonne); const himmel = wolken(); szene.add(himmel);
-const kunst = maler(renderer, szene, kamera); if (new URLSearchParams(location.search).has('einfach')) kunst.stufe = 1;
+kunst = maler(renderer, szene, kamera); const einfach = new URLSearchParams(location.search).get('einfach'); if (einfach !== null) kunst.stufe = +einfach || 1; if (kunst.stufe > 1) sonne.shadow.mapSize.set(1024, 1024);
 const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
 let dunkel = 0;
 /** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
@@ -54,6 +59,28 @@ function sparen(ms) {
   gezaehlt++; if (ms > 24) langsam++; if (gezaehlt < 90) return;
   if (langsam > 55) { kunst.stufe++; if (kunst.stufe === 2) groesse(); ruhe = 1.5; } langsam = gezaehlt = 0;
 }
+
+// Das Handy kann dem Spiel jederzeit die Grafik entziehen (wenig Speicher, Absturz, langer Hintergrund). Das Spiel läuft dann weiter:
+// Gibt der Browser sie zurück, wird nur neu gemalt, sonst kommt eine frische Leinwand. Danach bleibt es bei der sparsamsten Stufe.
+let versuche = 0, warten = 0, abstuerze = 0, letzter = 0;
+function sparsam() {
+  kunst.stufe = 2; sonne.shadow.mapSize.set(1024, 1024); sonne.shadow.map?.dispose(); sonne.shadow.map = null;
+  szene.environment = himmelslicht(renderer); $('bild').style.visibility = ''; groesse(); ruhe = 2.5;
+  const u = new URL(location.href); if (u.searchParams.get('einfach') !== '2') { u.searchParams.set('einfach', '2'); try { history.replaceState(null, '', u); } catch { /* Datei ohne Server */ } }   // auch nach dem Neuladen sparsam, ohne etwas zu speichern
+}
+function frischeLeinwand() {
+  if (document.hidden) return;   // im Hintergrund gibt es keine Grafik, weiter geht es beim Zurückkommen
+  if (++versuche > 3) { runde++; keinBild(); return; }
+  const alt = $('bild'), neu = alt.cloneNode(); alt.replaceWith(neu);
+  try { const r = neuerRenderer(); renderer.dispose(); renderer = r; kunst = maler(renderer, szene, kamera); leinwand(); sparsam(); } catch { warten = setTimeout(frischeLeinwand, 1500); }
+}
+function leinwand() {
+  const c = $('bild');
+  c.addEventListener('webglcontextlost', e => { if (c !== $('bild')) return; e.preventDefault(); abstuerze++; if (performance.now() - letzter > 60000) versuche = 0; letzter = performance.now(); c.style.visibility = 'hidden'; clearTimeout(warten); warten = setTimeout(frischeLeinwand, 1500); });
+  c.addEventListener('webglcontextrestored', () => { if (c !== $('bild')) return; clearTimeout(warten); sparsam(); });
+  c.addEventListener('pointerdown', e => { Klang.starte(); zieht = true; zeiger(e, true); });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && renderer.getContext().isContextLost()) { clearTimeout(warten); warten = setTimeout(frischeLeinwand, 800); } });
 
 let nah = 0, nahZiel = 0; const NAHPUNKT = new THREE.Vector3(4, .3, -4.4);
 let welt, andere = null, teilung = .5, B = 1, H = 1;
@@ -195,7 +222,7 @@ function zeiger(e, tippen) {
   else if (tippen && welt.huehner) { const t = strahl.intersectObjects(welt.huehner.filter(m => m.visible), false)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.gack(); } }
   else if (tippen && welt.sauen) { const t = strahl.intersectObjects(welt.sauen)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.grunz(); } }
 }
-$('bild').addEventListener('pointerdown', e => { Klang.starte(); zieht = true; zeiger(e, true); });
+leinwand();
 addEventListener('pointermove', e => { if (zieht) zeiger(e, false); }); addEventListener('pointerup', () => zieht = false); addEventListener('pointercancel', () => zieht = false);
 const griff = $('griff'); let schiebt = false;
 griff.addEventListener('pointerdown', e => { schiebt = true; griff.setPointerCapture(e.pointerId); });
@@ -233,7 +260,7 @@ function takt(jetzt) {
     const g = grenze(); Object.assign($('regler').style, { left: g + 'px', top: rahmen.y + 'px', height: rahmen.h + 'px' }); griff.setAttribute('aria-valuenow', Math.round(teilung * 100));
     $('schildL').style.cssText = `left:${rahmen.x + 4}px;top:${rahmen.y + 4}px`; $('schildR').style.cssText = `right:${B - rahmen.x - rahmen.w + 4}px;top:${rahmen.y + rahmen.h - 36}px`;
   }
-  male();
+  if (!renderer.getContext().isContextLost()) male();
 }
 groesse(); start(); requestAnimationFrame(takt);
-window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.tippziel ?? welt.eier ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, o.y ? o.y + .15 : 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
+window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe, abstuerze }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.tippziel ?? welt.eier ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, o.y ? o.y + .15 : 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
