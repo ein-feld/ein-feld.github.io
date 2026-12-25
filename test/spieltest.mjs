@@ -118,9 +118,27 @@ async function milch([g, a, b, c], nr) {
   pruefe(Z.mitMilch(st.weg) !== Z.mitMilch(st.gegen), n + ' Gegenwelt'); console.log(n, 'Kälber', st.x.kaelber.toFixed(1), 'Mast', st.x.mast.toFixed(1), 'Kühe', st.x.kuehe.toFixed(1), 'CO2', st.x.co2.toFixed(0), 'gegen', st.gx.co2.toFixed(0), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
   await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('8unten', 300);
   if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
+  await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#schuhe', n + ' nächstes Kapitel'); await k.close();
+}
+// Kapitel 6: [Format, erste Wahl, zweite Wahl]
+const schuhwege = [['hoch', 'leder', 'lassen'], ['hoch', 'flicken', 'gebraucht'], ['klein', 'leder', 'schluss'], ['breit', 'kunst', 'neu'], ['quer', 'leder', 'klaer'], ['klein', 'kunst', 'flicken'], ['klein', 'flicken', 'pflanze']];
+async function schuhe([g, a, b], nr) {
+  const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `p${nr}-${g}-${a}-${b}`;
+  s.setDefaultTimeout(35000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
+  const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
+  const weiter = async (id, b, tippen) => { await s.waitForSelector(id); await bild(b, 700); await passt(b); if (g !== 'quer') pruefe(await s.evaluate(() => { const k = document.getElementById('karte'); return k.scrollHeight <= k.clientHeight + 2; }), `${n} ${b}: Karte abgeschnitten`); if (tippen) { const [x, y] = await s.evaluate(() => window.__feld.bild(0)); await s.mouse.click(x, y); } else await s.click(id); };
+  await s.goto(url + '#schuhe'); await bild('0start', 1000); await passt('start'); await s.click('#los');
+  for (let i = 0; i < 3; i++) { await s.waitForFunction(i => window.__feld.stand.station === i, i); await weiter('#zurueck', '1spur' + i, nr === 0); }   // einmal in der Welt antippen statt auf den Knopf
+  await weiter('#w-' + a, '2weide'); if (a === 'leder') { await bild('3weg', 6500); await weiter('#still', '3haut'); }
+  await weiter('#w-' + b, '4frage'); await s.waitForSelector('#teilen'); await bild('5ende', 1500); await passt('ende');
+  const st = await s.evaluate(() => window.__feld.stand), soll = Z.schuhVerlauf(st.weg); for (const f of ['paare', 'haeute', 'wasser', 'co2']) pruefe(Math.abs(st.x[f] - soll[f]) < .2, `${n} ${f} ${st.x[f]} statt ${soll[f]}`);
+  pruefe(Z.mitLeder(st.weg) !== Z.mitLeder(st.gegen) || !Z.mitLeder(st.gegen), n + ' Gegenwelt'); console.log(n, 'Paare', Math.round(st.x.paare), 'Häute', Math.round(st.x.haeute), 'Abwasser', Math.round(st.x.wasser), 'CO2', st.x.co2.toFixed(1), 'gegen', st.gx.co2.toFixed(1), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
+  await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('6unten', 300);
+  if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
   await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#feld', n + ' nächstes Kapitel'); await k.close();
 }
-const nur = process.argv[2]; // feld, fluss, sommer, ei oder milch, ohne Angabe alles
+const nur = process.argv[2]; // feld, fluss, sommer, ei, milch oder schuhe, ohne Angabe alles
 const lauf = (l, f) => Promise.all(l.map((w, i) => f(w, i).catch(e => { fehler++; console.log('FEHLER', f.name, i, e.message.slice(0, 400)); })));
-for (const [n, l, f] of [['feld', wege, spiele], ['fluss', fluesse, fluss], ['sommer', sommerwege, sommer], ['ei', eiwege, ei], ['milch', milchwege, milch]]) if (!nur || nur === n) await lauf(l, f);
+for (const [n, l, f] of [['feld', wege, spiele], ['fluss', fluesse, fluss], ['sommer', sommerwege, sommer], ['ei', eiwege, ei], ['milch', milchwege, milch], ['schuhe', schuhwege, schuhe]]) if (!nur || nur === n) await lauf(l, f);
 await br.close(); console.log(fehler, 'Fehler'); process.exit(fehler ? 1 : 0);

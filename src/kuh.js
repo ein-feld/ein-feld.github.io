@@ -5,13 +5,13 @@ import { mat, zufall } from './natur.js';
 
 const WEISS = 0xf7f3ea, SCHWARZ = 0x35312f, BRAUN = 0x9a5a34, ROSA = 0xe9aba2, GOLD = 0xe8b43a, ROT = 0xb8332c, STR = 4.72, ZAUN = 3.86, HUETTE = [-1.95, -3.05, -4.15];
 const V = .9;   // der ganze Hof steht so weit vorn, damit der Stall den Schlachthof nicht verdeckt; alle z-Werte im Ablauf sind ohne V
-const weich = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const weich = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 const KL = new THREE.IcosahedronGeometry(.5, 1); KL.userData.geteilt = true; const RING = new THREE.TorusGeometry(.5, .022, 5, 28); RING.userData.geteilt = true; const BAND = new THREE.TorusGeometry(.5, .075, 6, 20); BAND.userData.geteilt = true;
-const TOR = [4.12, -1.62], dreh = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const TOR = [4.12, -1.62]; export const dreh = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-const glocke = () => netz([teil(KE, GOLD, 0, 0, 0, 0, .15, .15, .15), teil(Z, GOLD, 0, -.075, 0, 0, .16, .025, .16), teil(KL, SCHWARZ, 0, -.1, 0, 0, .045, .045, .045)]);
+export const glocke = () => netz([teil(KE, GOLD, 0, 0, 0, 0, .15, .15, .15), teil(Z, GOLD, 0, -.075, 0, 0, .16, .025, .16), teil(KL, SCHWARZ, 0, -.1, 0, 0, .045, .045, .045)]);
 /** Ein Rind aus Körper und beweglichem Kopf; Blick nach +z, das Kalb ist kleiner mit großem Kopf */
-function rind(farbe, { kalb = false, glockeAn = false } = {}) {
+export function rind(farbe, { kalb = false, glockeAn = false } = {}) {
   const g = new THREE.Group(), kopf = new THREE.Group(), b = kalb ? .9 : 1;
   const leib = netz([teil(KU, WEISS, 0, .47, -.2, 0, .38 * b, .4 * b, .44), teil(KU, WEISS, 0, .45, .02, 0, .4 * b, .42 * b, .62), teil(KU, WEISS, 0, .48, .22, 0, .33 * b, .4 * b, .38), teil(KL, farbe, .07, .53, -.2, 0, .29, .32, .36), teil(KL, farbe, -.09, .5, .06, .3, .27, .34, .3), teil(KL, farbe, .05, .56, .22, 0, .28, .27, .24),
     ...[[-.12, -.27], [.12, -.27], [-.1, .25], [.1, .25]].flatMap(([x, z]) => [teil(Z, WEISS, x, .17, z, 0, .085, .34, .085), teil(Z, SCHWARZ, x, .025, z, 0, .095, .05, .095)]), teil(Z, WEISS, 0, .42, -.42, 0, .035, .34, .035, .12), teil(KL, farbe, 0, .24, -.445, 0, .07, .13, .07),
@@ -23,6 +23,9 @@ function rind(farbe, { kalb = false, glockeAn = false } = {}) {
   if (glockeAn) { o.glocke = new THREE.Group(); const m = glocke(); m.position.set(0, -.17, .08); o.glocke.add(m, netz([teil(Z, ROT, 0, -.02, .02, 0, .21, .035, .3, .5)])); kopf.add(o.glocke); }
   leib.userData.rind = k.userData.rind = o; return o;
 }
+
+/** Ringe, die einen Ruf sichtbar machen */
+export const rufwellen = g => Array.from({ length: 6 }, () => { const m = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.visible = false; m.userData.t = 9; m.rotation.set(-.7, .25, 0); g.add(m); return m; });
 
 export class KuhWelt extends Welt {
   constructor() {
@@ -45,7 +48,7 @@ export class KuhWelt extends Welt {
     this.bauer = new THREE.Mesh(this.leute[1].geometry, mat); this.bauer.castShadow = true; this.bauer.scale.setScalar(1.7); this.bauer.visible = false;
     this.lkw = netz([teil(K, 0x4d6f86, 0, .42, .62, 0, .56, .56, .34), teil(K, 0x2c3b44, 0, .52, .795, 0, .46, .2, .01), teil(K, 0x59656b, 0, .19, -.1, 0, .58, .1, 1.2), teil(K, 0x8d979a, 0, .93, -.18, 0, .58, .05, 1.1), ...[.4, .56, .72, .87].flatMap(y => [-.275, .275].map(a => teil(K, 0x8d979a, a, y, -.18, 0, .03, .07, 1.1))), ...[-.7, -.33, .04, .36].flatMap(b => [-.275, .275].map(a => teil(K, 0x7d878a, a, .56, b, 0, .04, .72, .04))), teil(K, 0x7d878a, 0, .56, .36, 0, .54, .7, .03), ...[[-.25, .55], [.25, .55], [-.25, -.45], [.25, -.45]].map(([a, b]) => teil(Z, F.dunkel, a, .13, b, Math.PI / 2, .27, .1, .27, Math.PI / 2))]);
     this.klappe = netz([teil(K, 0x8d979a, 0, .33, 0, 0, .54, .66, .035)]); this.klappe.position.set(0, .2, -.74); this.lkw.add(this.klappe); this.lkw.visible = false; this.lkw.userData.last = null; this.g.add(this.karre, this.bauer, this.lkw);
-    this.wellen = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.visible = false; m.userData.t = 9; m.rotation.set(-.7, .25, 0); this.g.add(m); return m; });
+    this.wellen = rufwellen(this.g);
     this.glockeB = netz([teil(KE, GOLD, 0, .09, 0, 0, .19, .19, .19), teil(Z, GOLD, 0, 0, 0, 0, .2, .03, .2), teil(BAND, ROT, .02, -.05, -.17, 0, .36, .3, .36, Math.PI / 2 - 1.35)]); this.glockeB.visible = false; this.g.add(this.glockeB);
   }
   _tiere() {

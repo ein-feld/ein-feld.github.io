@@ -7,10 +7,12 @@ import { fluss } from './fluss.js';
 import { sommer } from './sommer.js';
 import { ei } from './ei.js';
 import { milch } from './milch.js';
+import { schuhe } from './schuhe.js';
 import { FLUSS } from './texte-fluss.js';
 import { SOMMER } from './texte-sommer.js';
 import { EI } from './texte-ei.js';
 import { MILCH } from './texte-milch.js';
+import { SCHUHE } from './texte-schuhe.js';
 import * as Klang from './klang.js';
 import { TEXTE } from './texte.js';
 
@@ -100,9 +102,9 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
   });
 }
 const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
-const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel), milch: milch(spiel) }, FOLGE = Object.keys(KAPITEL);
+const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel), milch: milch(spiel), schuhe: schuhe(spiel) }, FOLGE = Object.keys(KAPITEL);
 let kap, waermeZiel = 0;
-const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH };
+const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH, schuhe: SCHUHE };
 const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] }); };
 function neu(vorschau = false) {
   runde++;
@@ -114,7 +116,7 @@ function neu(vorschau = false) {
 function start() {
   const id = location.hash.slice(1); kap = KAPITEL[id] ?? KAPITEL.feld; texte(); knoepfe(); phase = 'start'; neu(true);
   zeige(() => {
-    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${['feld', 'ei', 'milch'].includes(kap.id) ? `<br>${T.hinweis}` : ''}</p>
+    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${['feld', 'ei', 'milch', 'schuhe'].includes(kap.id) ? `<br>${T.hinweis}` : ''}</p>
     <nav aria-label="${T.kapitel}">${FOLGE.map((k, i) => `<a href="#${k}"${k === kap.id ? ' aria-current="page"' : ''}><small>${i + 1}</small> ${T.namen[k]}</a>`).join('')}</nav>`);
     an('los', los);
   });

@@ -146,3 +146,17 @@ export function milchVerlauf(w) {
 export const gegenMilch = w => mitMilch(w) ? { a: 'hafer', b: null, c: 'schaum' } : { a: 'trennen', b: 'mast', c: 'schlachten' };
 /** n Gläser zu 200 ml in der Woche */
 export const glaeser = n => { const l = n * 52 * .2; return { l, co2: l * (KUHMILCH.co2 - HAFER.co2), m2: l * (KUHMILCH.m2 - HAFER.m2) }; };
+
+// ---------- Ein Paar Schuhe ----------
+// CO₂ je Paar: ADEME (Impact CO2): Leder 15,0 kg, Sportschuhe 20,1 kg, Stoffschuhe 18,5 kg. Haut einer Milchkuh rund 27 kg (Animals 2025), 35 m³ Abwasser je Tonne Rohhaut (FAO).
+// Annahmen: ein neues Paar je Mensch und Jahr, repariert hält es doppelt so lange, eine Haut reicht für zehn Paar.
+export const SCHUH_ZEIT = 3, PAAR = { leder: 15, kunst: 20.1, stoff: 18.5 }, PAAR_HAUT = 10, ABWASSER = .027 * 35;
+export const mitLeder = w => w.a === 'leder' && w.b !== 'schluss';
+export const flickt = w => w.a === 'flicken' || w.b === 'flicken' || w.b === 'schluss';
+export const schuhStart = () => ({ paare: 0, haeute: 0, wasser: 0, co2: 0 });
+export function schuhJahr(x, w, dj) {
+  const n = MENSCHEN * (flickt(w) ? .5 : 1) * dj, h = mitLeder(w) ? n / PAAR_HAUT : 0;
+  return { paare: x.paare + n, haeute: x.haeute + h, wasser: x.wasser + (w.b === 'klaer' ? 0 : h * ABWASSER), co2: x.co2 + n * PAAR[mitLeder(w) ? 'leder' : flickt(w) ? 'stoff' : 'kunst'] / 1000 };
+}
+export const schuhVerlauf = w => schuhJahr(schuhJahr(schuhStart(), { a: w.a }, SCHUH_ZEIT), w, 10 - SCHUH_ZEIT);
+export const gegenSchuh = w => w.a === 'flicken' ? { a: 'leder', b: 'lassen' } : { a: 'flicken', b: 'gebraucht' };

@@ -1,0 +1,6 @@
+// Misst das Tempo von Kapitel 6 am Laptop: node test/tempo-schuhe.mjs
+import { chromium } from 'playwright-core';
+const br = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), s = await (await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-DE' })).newPage();
+const mess = async n => console.log(n, await s.evaluate(() => new Promise(r => { const l = []; let a = performance.now(); const f = t => { l.push(t - a); a = t; l.length < 150 ? requestAnimationFrame(f) : (l.shift(), l.sort((x, y) => x - y), r(`Mittel ${(l.reduce((x, y) => x + y) / l.length).toFixed(1)} ms, langsamste 5 % ab ${l[Math.floor(l.length * .95)].toFixed(1)} ms, Sparstufe ${window.__feld.stand.stufe}`)); }; requestAnimationFrame(f); })));
+await s.goto('file:///' + process.cwd().replaceAll('\\', '/') + '/ein-feld.html#schuhe'); await s.waitForTimeout(1500); await mess('Start'); await s.click('#los'); for (let i = 0; i < 3; i++) { await s.waitForFunction(i => window.__feld.stand.station === i && document.getElementById('zurueck'), i); if (i) await mess('Station ' + i); await s.click('#zurueck'); }
+await s.waitForSelector('#w-leder'); await mess('Weide'); await s.click('#w-leder'); await mess('Weg'); await br.close();
