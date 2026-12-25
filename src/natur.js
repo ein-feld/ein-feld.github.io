@@ -58,7 +58,7 @@ function band(tief, farbig = true) {
 /** Der Boden wird einmal gemalt: Wiese, Ufer, Wege, weiche Schatten unter Häusern und Bäumen */
 function maleBoden(haeuser, baeume) {
   const W = 1024, S = W / (2 * LX), H = Math.round(2 * LZ * S), c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), r = zufall(555), X = v => (v + LX) * S, Y = v => (v + LZ) * S;
+  const x = c.getContext('2d', { willReadFrequently: true }), r = zufall(555), X = v => (v + LX) * S, Y = v => (v + LZ) * S;
   const fleck = (a, b, g, farbe, st) => { const v = x.createRadialGradient(a, b, 0, a, b, g); v.addColorStop(0, `rgba(${farbe},${st})`); v.addColorStop(1, `rgba(${farbe},0)`); x.fillStyle = v; x.fillRect(a - g, b - g, 2 * g, 2 * g); };
   x.fillStyle = '#8cbd58'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) fleck(r() * W, r() * H, 40 + r() * 130, ['186,214,104', '96,158,70', '150,196,88', '78,146,78'][i % 4], .1 + r() * .16);
@@ -79,7 +79,9 @@ function maleBoden(haeuser, baeume) {
   for (let i = 0; i < 700; i++) { const z = (r() * 2 - 1) * LZ; x.fillStyle = i % 2 ? 'rgba(255,244,214,.7)' : 'rgba(150,122,82,.5)'; x.beginPath(); x.arc(X(4.75 + (r() - .5) * .6), Y(z), .8 + r() * 1.3, 0, 7); x.fill(); }
   for (const [a, z] of haeuser) fleck(X(a), Y(z), .95 * S, '38,66,46', .55);
   for (const [a, z] of baeume) fleck(X(a), Y(z), .5 * S, '38,72,46', .5);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  // Als fertige Bildpunkte übergeben, nicht als Leinwand: Deren direkte Übernahme lässt Chrome auf dem Galaxy S20 FE (Adreno 650) die Grafik abstürzen (test/spur.mjs)
+  const t = new THREE.DataTexture(new Uint8Array(x.getImageData(0, 0, W, H).data.buffer), W, H); t.flipY = t.generateMipmaps = t.needsUpdate = true;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 let bmat, bgeo, rgeo, ggeo, wgeo, fgeo;
 export function insel(gruppe, haeuser, baeume) {
