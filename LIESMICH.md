@@ -9,3 +9,4 @@ Kurzes Browserspiel über Tofu und Schweinefleisch, Deutsch und Englisch. Spiele
 - Prüfen: `npm test` spielt fünf Wege in Edge durch, Bilder liegen in `test/bilder/`; `node test/tempo.mjs` misst die Geschwindigkeit
 
 Der Zustand des Flusses ist ein Spielwert, der Rest ist aus Quellen berechnet.
+- Am Handy testen: `Handytest.cmd` doppelt anklicken und den QR-Code scannen (gleiches WLAN)
