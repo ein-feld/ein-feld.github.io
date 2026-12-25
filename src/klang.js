@@ -42,3 +42,19 @@ export function quiek(laut = 1, dumpf = false) {
 export const pochen = () => { ton(95, 0, .16, 'triangle', .26, 42); ton(210, 0, .05, 'square', .035, 90); };
 /** Ein Küken ist im Kasten: Die Maschine läuft kurz schwer */
 export const mahlen = () => { ton(150, 0, .5, 'sawtooth', .1, 48); ton(93, .04, .42, 'square', .06, 38); for (let i = 0; i < 9; i++) ton(900 + Math.random() * 900, i * .035, .03, 'square', .025, 300); };
+/** Rind ruft: tief und lang, das Kalb höher und kürzer; dumpf = hinter Wänden */
+function ruf(f, d, laut, dumpf) {
+  if (!ctx || aus) return;
+  const t = ctx.currentTime, k = .95 + Math.random() * .1, o = ctx.createOscillator(), v = ctx.createOscillator(), vg = ctx.createGain(), g = ctx.createGain(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f * .78 * k, t); o.frequency.exponentialRampToValueAtTime(f * 1.12 * k, t + d * .35); o.frequency.setValueAtTime(f * 1.12 * k, t + d * .6); o.frequency.exponentialRampToValueAtTime(f * .7 * k, t + d);
+  v.frequency.value = 5.5; vg.gain.value = f * .025; v.connect(vg).connect(o.frequency);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(laut, t + d * .22); g.gain.setValueAtTime(laut, t + d * .65); g.gain.exponentialRampToValueAtTime(.0001, t + d); g.connect(ctx.destination);
+  for (const [von, bis, q, m] of dumpf ? [[260, 320, 1, 1.2]] : [[f * 2.2, f * 4.6, 2.2, 1.6], [f * 7, f * 9, 3, .7]]) { const b = ctx.createBiquadFilter(), bg = ctx.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(von, t); b.frequency.linearRampToValueAtTime(bis, t + d * .4); b.frequency.linearRampToValueAtTime(von, t + d); bg.gain.value = m; o.connect(b).connect(bg).connect(g); }   // „M“ zu, „uh“ offen
+  for (const x of [o, v]) { x.start(t); x.stop(t + d + .02); }
+}
+export const muh = (laut = 1, dumpf = false) => ruf(128, 1.5, .2 * laut, dumpf);
+export const maeh = (laut = 1, dumpf = false) => ruf(265, .8, .15 * laut, dumpf);
+export const kuhglocke = (laut = 1) => { for (const [f, d, l] of [[587, .9, .06], [845, .6, .045], [1410, .3, .025]]) ton(f, 0, d, 'triangle', l * laut); };
+/** Ein kurzer Schlag, dann fällt etwas Schweres */
+export const bolzen = () => { ton(1800, 0, .035, 'square', .12, 160); ton(130, 0, .12, 'triangle', .3, 45); };
+export const sturz = () => { ton(72, 0, .35, 'triangle', .34, 30); ton(110, .02, .1, 'square', .05, 50); };

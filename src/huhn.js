@@ -16,7 +16,7 @@ const huhn = (f, hahn) => netz([teil(KL, f, 0, .17, 0, 0, .2, .2, .3), teil(KL, 
 
 export class HuhnWelt extends Welt {
   constructor() {
-    super({ frucht: 'korn' }); for (let i = 0; i < 10; i++) this.saee(i, 0);
+    super({ frucht: 'korn', leer: [[2.3, 4.3, -5, -.2], [5, 7, -6.4, -.8]] }); for (let i = 0; i < 10; i++) this.saee(i, 0);
     this.nahpunkt = new THREE.Vector3(BX, .3, TZ); this.nahzoom = [4, 2.3]; this.kuehl = 0; this.band = null; this.ablauf = null; this.tiere = 0; this.frei = false; this.haehne = 0;
     this._brueterei(); this._stall();
   }

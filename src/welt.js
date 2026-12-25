@@ -84,7 +84,8 @@ const menschGeo = (f, haar) => mergeGeometries([teil(KU, f, 0, .2, 0, 0, .15, .1
 const fischGeo = () => mergeGeometries([teil(KU, 0xf0924c, 0, 0, 0, 0, .1, .15, .32), teil(KE, 0xe07a35, 0, 0, -.2, 0, .05, .16, .15, Math.PI / 2)]);
 
 export class Welt {
-  constructor({ frucht = 'soja', brunnen = false, platz = false } = {}) {
+  constructor({ frucht = 'soja', brunnen = false, platz = false, leer = [] } = {}) {
+    this.leer = leer;   // Rechtecke [x0, x1, z0, z1], in denen keine Blumen wachsen
     this.frucht = frucht; this.nitrat = 12; this.regnet = 0; this.nass = 0; this.pumpt = 0;
     this.g = new THREE.Group(); this.tw = []; this.zeit = 0; this.fluss = 80; this.flussZiel = 80; this.schweine = 0; this.klang = null;
     const r = zufall(4711);
@@ -119,7 +120,7 @@ export class Welt {
     for (const [x, z, n] of [[3.75, 4.15, 4], [3.7, 5.9, 5], [5.55, 3.75, 5], [5.6, 7.2, 5]]) for (let i = 0; i < n; i++) t.push(gruen(I, i % 2 ? F.laub2 : 0x3f8f45, x + (x < 4.75 ? -i : i) * .2, .15, z, i, .28, .3, .26, .01));
     for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = -9 + q() * 18.2; if (Math.abs(z - z0) < .8) continue; const x = flussX(z) + s * (1.06 + q() * .16);
       if (q() < .4) t.push(teil(I, [0xb9b6aa, 0x9f9f98, 0xcfc8b6][i % 3], x, .0, z, q() * 3, .16 + q() * .18, .14 + q() * .1, .15 + q() * .14)); else if (s > 0) for (let k = 0; k < 5; k++) { const h = .3 + q() * .25; t.push(gruen(HALM, 0x7fae4a, x + (q() - .5) * .18, h / 2 - .05, z + (q() - .5) * .2, 0, .05, h, .05, .12, false)); if (k < 2) t.push(teil(Z, 0x7a5030, x + (q() - .5) * .15, h * .85, z + (q() - .5) * .15, 0, .045, .12, .045)); } }
-    for (let i = 0; i < 40; i++) { const x = 2.9 + q() * 4.2, z = -8.9 + q() * 8; if (Math.abs(x - 4.75) < .55 || x < flussX(z) + 1.5) continue; const g = .1 + q() * .07; t.push(gruen(I, F.laub3, x, .05, z, 0, g * 1.6, g, g * 1.6, .01), teil(I, [0xf2d14b, 0xf09ab0, 0xffffff, 0xb79be0][i % 4], x, .13, z, 0, .08, .08, .08)); }
+    for (let i = 0; i < 40; i++) { const x = 2.9 + q() * 4.2, z = -8.9 + q() * 8; if (Math.abs(x - 4.75) < .55 || x < flussX(z) + 1.5) continue; const g = .1 + q() * .07; if (this.leer.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) continue; t.push(gruen(I, F.laub3, x, .05, z, 0, g * 1.6, g, g * 1.6, .01), teil(I, [0xf2d14b, 0xf09ab0, 0xffffff, 0xb79be0][i % 4], x, .13, z, 0, .08, .08, .08)); }
     for (const [x, z] of [[5.2, 2.2], [4.3, 5.6], [5.2, 8.9]]) t.push(teil(Z, F.dunkel, x, .4, z, 0, .05, .8, .05), teil(K, F.dunkel, x, .92, z, 0, .16, .03, .16), teil(K, 0xffe9a8, x, .84, z, 0, .11, .13, .11));
     this.g.add(netz(t));
     const farben = [0xd9534f, 0x3f7fbf, 0xf0b63c, 0x6c5b9e, 0x3c9d7a];

@@ -124,3 +124,25 @@ export function eiVerlauf(w) {
 export const gegenEi = w => mitEiern(w) ? { a: 'keine', b: null, c: 'apfelmus' } : { a: 'toeten', b: 'neue', c: null };
 /** n Frühstücke in der Woche mit Rührtofu statt zwei Eiern */
 export const fruehstueck = n => { const eier = n * 52 * 2; return { eier, monate: eier / EIER_HENNE * 12, co2: eier * EI_EIWEISS / 100 * (EI.co2 - TOFU.co2) }; };
+
+// ---------- Ein Glas Milch ----------
+// 3,6 Millionen Milchkühe für 83,5 Millionen Menschen: rund vier Kühe je 100 Menschen, für Milch, Käse, Butter und Joghurt. Etwa ein Kalb je Kuh und Jahr (BZL).
+// LKV Bayern 2024: Kühe gehen mit 5,8 Jahren ab, nach 3,4 Jahren Milch. So viele Kälber braucht die Herde als Nachwuchs, die übrigen werden gemästet.
+export const KUEHE = 4, NUTZUNG = 3.4, MILCH_ZEITEN = [.35, NUTZUNG], TRINKMILCH = 45.1 / 1.03;   // Liter je Mensch und Jahr, Milchindustrie-Verband 2025
+export const KUHMILCH = { co2: 3.15, m2: 8.95 }, HAFER = { co2: .9031, m2: .76 };                 // je Liter
+export const mitMilch = w => ![w.a, w.b, w.c].includes('hafer');
+const NACHWUCHS = KUEHE / NUTZUNG;
+export const milchStart = w => ({ kaelber: w.a && mitMilch(w) ? 1 : 0, mast: 0, kuehe: 0, co2: 0 });
+export const milchKalb = (x, w) => mitMilch(w) ? { ...x, mast: x.mast + 1 } : x;
+export const milchBerta = (x, w) => w.c === 'schlachten' ? { ...x, kuehe: x.kuehe + 1 } : x;
+export function milchJahr(x, w, dj) {
+  const m = mitMilch(w) ? dj : 0, trinken = MENSCHEN * TRINKMILCH * (mitMilch(w) ? KUHMILCH.co2 : HAFER.co2) / 1000;
+  return { kaelber: x.kaelber + m * (KUEHE - .1), mast: x.mast + (w.b ? m * (KUEHE - NACHWUCHS) : 0), kuehe: x.kuehe + m * (w.c ? KUEHE : KUEHE - 1) / NUTZUNG, co2: x.co2 + trinken * dj };
+}
+export function milchVerlauf(w) {
+  const [a, b] = MILCH_ZEITEN, eins = { a: w.a }, zwei = { a: w.a, b: w.b }; let x = milchJahr(milchStart(eins), eins, a); if (mitMilch(eins)) x = milchKalb(x, zwei);
+  x = milchJahr(x, zwei, b - a); return milchJahr(mitMilch(zwei) ? milchBerta(x, w) : x, w, 10 - b);
+}
+export const gegenMilch = w => mitMilch(w) ? { a: 'hafer', b: null, c: 'schaum' } : { a: 'trennen', b: 'mast', c: 'schlachten' };
+/** n Gläser zu 200 ml in der Woche */
+export const glaeser = n => { const l = n * 52 * .2; return { l, co2: l * (KUHMILCH.co2 - HAFER.co2), m2: l * (KUHMILCH.m2 - HAFER.m2) }; };

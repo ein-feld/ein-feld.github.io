@@ -6,9 +6,11 @@ import { feld } from './feld.js';
 import { fluss } from './fluss.js';
 import { sommer } from './sommer.js';
 import { ei } from './ei.js';
+import { milch } from './milch.js';
 import { FLUSS } from './texte-fluss.js';
 import { SOMMER } from './texte-sommer.js';
 import { EI } from './texte-ei.js';
+import { MILCH } from './texte-milch.js';
 import * as Klang from './klang.js';
 import { TEXTE } from './texte.js';
 
@@ -31,8 +33,10 @@ sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left:
 szene.add(sonne); const himmel = wolken(); szene.add(himmel);
 const kunst = maler(renderer, szene, kamera); if (new URLSearchParams(location.search).has('einfach')) kunst.stufe = 1;
 const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
+let dunkel = 0;
 /** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
-function stimmung() { const k = nah * (welt.kuehl ?? 1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); const d = nah * (welt.naeher ?? 0); sonne.intensity = 3.7 - 1.7 * k - .9 * d; szene.environmentIntensity = .55 + .1 * k - .2 * d; }
+function stimmung() { const k = nah * (welt.kuehl ?? 1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); const d = nah * (welt.naeher ?? 0); n = nah * (welt.nacht ?? 0); sonne.intensity = 3.7 - 1.7 * k - .9 * d - 1.2 * n; szene.environmentIntensity = .55 + .1 * k - .2 * d - .32 * n; halbkugel.intensity = .5 - .3 * n;
+  if (Math.abs(n - dunkel) > .004 || !n && dunkel) { dunkel = n; document.body.style.setProperty('--nacht', n.toFixed(3)); for (const w of himmel.children) w.visible = n < .5; } }
 /** Zu langsam? Erst die weichen Eckenschatten weglassen, dann weniger Bildpunkte */
 let langsam = 0, gezaehlt = 0, ruhe = 2.5;
 function sparen(ms) {
@@ -60,7 +64,8 @@ function einpassen(r, b, h) {
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
   const ox = mx - (r.x + r.w / 2), oy = my - (r.y + r.h / 2), q = nah * nah * (3 - 2 * nah);
   if (!q) { kamera.setViewOffset(b, h, ox, oy, b, h); return; }
-  const o = welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => von + (f - m * k - von) * q;   // Ausschnitt um den Schlachthof
+  const o = welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => f - k * (f - von + (m - f + von) * q);   // der Punkt wandert gerade in die Mitte, während das Bild wächst
+    // Ausschnitt um den Schlachthof
   kamera.setViewOffset(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k);
 }
 function platz() {
@@ -95,9 +100,9 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
   });
 }
 const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
-const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel) }, FOLGE = Object.keys(KAPITEL);
+const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel), milch: milch(spiel) }, FOLGE = Object.keys(KAPITEL);
 let kap, waermeZiel = 0;
-const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI };
+const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH };
 const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] }); };
 function neu(vorschau = false) {
   runde++;
@@ -109,7 +114,7 @@ function neu(vorschau = false) {
 function start() {
   const id = location.hash.slice(1); kap = KAPITEL[id] ?? KAPITEL.feld; texte(); knoepfe(); phase = 'start'; neu(true);
   zeige(() => {
-    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${kap.id === 'feld' || kap.id === 'ei' ? `<br>${T.hinweis}` : ''}</p>
+    zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${['feld', 'ei', 'milch'].includes(kap.id) ? `<br>${T.hinweis}` : ''}</p>
     <nav aria-label="${T.kapitel}">${FOLGE.map((k, i) => `<a href="#${k}"${k === kap.id ? ' aria-current="page"' : ''}><small>${i + 1}</small> ${T.namen[k]}</a>`).join('')}</nav>`);
     an('los', los);
   });
@@ -162,7 +167,7 @@ function teilbild() {
 }
 function teile() {
   teilbild().toBlob(async blob => {
-    const datei = new File([blob], T.titel.toLowerCase().replace(' ', '-') + '.png', { type: 'image/png' }), was = { files: [datei], text: T.teilenText };
+    const datei = new File([blob], T.titel.toLowerCase().replaceAll(' ', '-') + '.png', { type: 'image/png' }), was = { files: [datei], text: T.teilenText };
     if (location.protocol.startsWith('http')) was.url = location.href.split(/[?#]/)[0] + '#' + kap.id;
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.(was)) { try { await navigator.share(was); } catch { /* abgebrochen */ } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = datei.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -175,6 +180,7 @@ const strahl = new THREE.Raycaster(); let zieht = false;
 function zeiger(e, tippen) {
   strahl.setFromCamera(new THREE.Vector2(e.clientX / B * 2 - 1, 1 - e.clientY / H * 2), kamera);
   if (kap.streicht) { const t = strahl.intersectObjects(kap.ziele?.() ?? welt.kacheln.slice(0, 10).map(k => k.netze.acker))[0]; if (t) kap.kachel(t.object.userData.kachel); }
+  else if (tippen && welt.tippe) welt.tippe(strahl);
   else if (tippen && welt.huehner) { const t = strahl.intersectObjects(welt.huehner.filter(m => m.visible), false)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.gack(); } }
   else if (tippen && welt.sauen) { const t = strahl.intersectObjects(welt.sauen)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.grunz(); } }
 }
@@ -219,4 +225,4 @@ function takt(jetzt) {
   male();
 }
 groesse(); start(); requestAnimationFrame(takt);
-window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.eier ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, o.y ? o.y + .15 : 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
+window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.tippziel ?? welt.eier ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, o.y ? o.y + .15 : 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };

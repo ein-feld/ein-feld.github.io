@@ -4,6 +4,7 @@
 html,body { height:100%; overflow:hidden; }
 body { font:16px/1.45 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Variable Text","Segoe UI",Roboto,sans-serif; color:var(--tinte);
   background:radial-gradient(90vmax 60vmax at 12% 0,#fff3cfcc,#fff3cf00 70%),linear-gradient(#8fcbe4,#c4e4ea 45%,#eef3df 88%); -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+body::before { content:""; position:fixed; inset:0; background:linear-gradient(#101c35,#2a3d58); opacity:var(--nacht,0); }
 #bild { position:fixed; inset:0; width:100%; height:100%; touch-action:none; }
 button { font:inherit; color:inherit; cursor:pointer; border:0; }
 :focus-visible { outline:3px solid #1d64c8; outline-offset:2px; }
@@ -60,6 +61,7 @@ a { color:#1b5e8a; }
 @media (prefers-reduced-motion:reduce) { #karte.neu { animation:none; } }
 nav { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:14px; border-top:1px solid var(--linie); padding-top:14px; }
 nav a { color:inherit; text-decoration:none; font-weight:700; padding:8px 6px; font-size:15px; line-height:1.25; text-align:center; border-radius:12px; background:#f1f4e6; border:2px solid transparent; }
+nav a:last-child:nth-child(odd) { grid-column:span 2; }
 nav a[aria-current] { border-color:var(--gruen); } nav small { color:var(--leise); margin-right:3px; }
 .rot { color:#b3261e; }
 .gross { display:block; font-size:30px; font-weight:850; letter-spacing:-.01em; margin-top:8px; line-height:1.1; }
