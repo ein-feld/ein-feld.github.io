@@ -58,9 +58,9 @@ a { color:#1b5e8a; }
   #karte { left:auto; right:10px; transform:none; width:min(400px,48%); max-height:calc(100% - 74px); }
 }
 @media (prefers-reduced-motion:reduce) { #karte.neu { animation:none; } }
-nav { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; border-top:1px solid var(--linie); padding-top:14px; }
+nav { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:14px; border-top:1px solid var(--linie); padding-top:14px; }
 nav a { color:inherit; text-decoration:none; font-weight:700; padding:8px 6px; font-size:15px; line-height:1.25; text-align:center; border-radius:12px; background:#f1f4e6; border:2px solid transparent; }
-nav a[aria-current] { border-color:var(--gruen); } nav small { display:block; color:var(--leise); }
+nav a[aria-current] { border-color:var(--gruen); } nav small { color:var(--leise); margin-right:3px; }
 .rot { color:#b3261e; }
 .gross { display:block; font-size:30px; font-weight:850; letter-spacing:-.01em; margin-top:8px; line-height:1.1; }
 .last { position:relative; height:12px; border-radius:6px; background:var(--linie); margin-top:12px; overflow:hidden; }

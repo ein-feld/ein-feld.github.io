@@ -5,8 +5,10 @@ import { himmelslicht, maler } from './bild.js';
 import { feld } from './feld.js';
 import { fluss } from './fluss.js';
 import { sommer } from './sommer.js';
+import { ei } from './ei.js';
 import { FLUSS } from './texte-fluss.js';
 import { SOMMER } from './texte-sommer.js';
+import { EI } from './texte-ei.js';
 import * as Klang from './klang.js';
 import { TEXTE } from './texte.js';
 
@@ -30,7 +32,7 @@ szene.add(sonne); const himmel = wolken(); szene.add(himmel);
 const kunst = maler(renderer, szene, kamera); if (new URLSearchParams(location.search).has('einfach')) kunst.stufe = 1;
 const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
 /** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
-function stimmung() { const k = nah * (1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); sonne.intensity = 3.7 - 1.7 * k; szene.environmentIntensity = .55 + .1 * k; }
+function stimmung() { const k = nah * (welt.kuehl ?? 1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); sonne.intensity = 3.7 - 1.7 * k; szene.environmentIntensity = .55 + .1 * k; }
 /** Zu langsam? Erst die weichen Eckenschatten weglassen, dann weniger Bildpunkte */
 let langsam = 0, gezaehlt = 0, ruhe = 2.5;
 function sparen(ms) {
@@ -58,7 +60,7 @@ function einpassen(r, b, h) {
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
   const ox = mx - (r.x + r.w / 2), oy = my - (r.y + r.h / 2), q = nah * nah * (3 - 2 * nah);
   if (!q) { kamera.setViewOffset(b, h, ox, oy, b, h); return; }
-  const p = NAHPUNKT.clone().setZ(NAHPUNKT.z + 4.6 * (welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (hoch ? 1.5 : .9)), mitte = (von, f, m) => von + (f - m * k - von) * q;   // Ausschnitt um den Schlachthof
+  const o = welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => von + (f - m * k - von) * q;   // Ausschnitt um den Schlachthof
   kamera.setViewOffset(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k);
 }
 function platz() {
@@ -93,9 +95,9 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
   });
 }
 const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
-const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel) }, FOLGE = Object.keys(KAPITEL);
+const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel) }, FOLGE = Object.keys(KAPITEL);
 let kap, waermeZiel = 0;
-const EIGENE = { fluss: FLUSS, sommer: SOMMER };
+const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI };
 const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] }); };
 function neu(vorschau = false) {
   runde++;
@@ -173,6 +175,7 @@ const strahl = new THREE.Raycaster(); let zieht = false;
 function zeiger(e, tippen) {
   strahl.setFromCamera(new THREE.Vector2(e.clientX / B * 2 - 1, 1 - e.clientY / H * 2), kamera);
   if (kap.streicht) { const t = strahl.intersectObjects(kap.ziele?.() ?? welt.kacheln.slice(0, 10).map(k => k.netze.acker))[0]; if (t) kap.kachel(t.object.userData.kachel); }
+  else if (tippen && welt.huehner) { const t = strahl.intersectObjects(welt.huehner.filter(m => m.visible), false)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.gack(); } }
   else if (tippen && welt.sauen) { const t = strahl.intersectObjects(welt.sauen)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.grunz(); } }
 }
 $('bild').addEventListener('pointerdown', e => { Klang.starte(); zieht = true; zeiger(e, true); });
@@ -206,7 +209,7 @@ function takt(jetzt) {
   welt.schritt(dt); andere?.schritt(dt);
   const z = platz(), w = rahmen.da ? 1 - Math.exp(-dt * 7) : 1; rahmen.da = true;
   let anders = w === 1; for (const k of ['x', 'y', 'w', 'h']) { const d = z[k] - rahmen[k]; if (Math.abs(d) > .3) anders = true; rahmen[k] += d * w; }
-  if (nah > 0 && welt.blick > 0) anders = true;   // die Kamera folgt dem Wagen zur Metzgerei
+  if (nah > 0 && (welt.blick > 0 || welt.ablauf)) anders = true;   // die Kamera folgt dem Wagen zur Metzgerei
   if (nah !== nahZiel) { nah = nahZiel > nah ? Math.min(nahZiel, nah + dt / 1.2) : Math.max(nahZiel, nah - dt / 1.2); anders = true; }
   if (anders) einpassen(rahmen, B, H);
   if (andere) {
@@ -216,4 +219,4 @@ function takt(jetzt) {
   male();
 }
 groesse(); start(); requestAnimationFrame(takt);
-window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
+window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.eier ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, o.y ? o.y + .15 : 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };

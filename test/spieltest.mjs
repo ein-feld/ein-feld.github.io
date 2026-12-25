@@ -75,9 +75,30 @@ async function sommer([g, grau, e1, e2, amEnde], nr) {
   console.log(n, 'Nacht', st.nacht.toFixed(1), 'gegen', Z.nacht(st.gegen, 10).toFixed(1), 'Boden', Z.bodenMittel(st.weg, 10).toFixed(0), 'gegen', Z.bodenMittel(st.gegen, 10).toFixed(0), 'Regen', Z.abfluss(st.weg).toFixed(0), 'gegen', Z.abfluss(st.gegen).toFixed(0), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
   await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('7unten', 300);
   if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
+  await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#ei', n + ' nächstes Kapitel'); await k.close();
+}
+// Kapitel 4: [Format, Brüder, Hennen, Verbot oder Kuchen (oder null)]
+const eiwege = [['hoch', 'toeten', 'neue', 'ausland'], ['hoch', 'keine', null, 'apfelmus'], ['klein', 'imei', 'neue', null], ['breit', 'bruder', 'laenger', null], ['quer', 'toeten', 'keine', 'leinsamen'], ['klein', 'toeten', 'laenger', 'imeiNeu']];
+async function ei([g, a, b, c], nr) {
+  const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `e${nr}-${g}-${a}-${b}`;
+  s.setDefaultTimeout(60000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
+  const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
+  await s.goto(url + '#ei'); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#alle'); await s.waitForTimeout(2200); await passt('brut');
+  for (let alt = '', i = 0; i < 40; i++) { const neu = String(await s.evaluate(() => window.__feld.bild(5).map(Math.round))); if (neu === alt) break; alt = neu; await s.waitForTimeout(400); }   // bis die Kamera steht
+  if (nr === 0) for (let i = 0; i < 12; i++) { const [x, y] = await s.evaluate(i => window.__feld.bild(i), i); await s.mouse.click(x, y); } else await s.click('#alle');
+  await s.waitForSelector('#w-' + a); await bild('1brueder'); await passt('brueder'); await s.click('#w-' + a);
+  if (a === 'toeten') { await s.waitForSelector('#still'); await bild('2still'); await passt('still'); await s.click('#still'); }
+  if (b) { await s.waitForSelector('#w-' + b); await bild('3alt'); await passt('alt'); await s.click('#w-' + b); }
+  if (c) { await s.waitForSelector('#w-' + c); await bild('4spaeter'); await passt('später'); await s.click('#w-' + c); }
+  await s.waitForSelector('#teilen'); await bild('5ende', 1500); await passt('ende');
+  const st = await s.evaluate(() => window.__feld.stand), soll = Z.eiVerlauf(st.weg); for (const f of ['brueder', 'hennen', 'embryonen', 'co2']) pruefe(Math.abs(st.x[f] - soll[f]) < 1, `${n} ${f} ${st.x[f]} statt ${soll[f]}`);
+  pruefe(Z.mitEiern(st.weg) !== Z.mitEiern(st.gegen), n + ' Gegenwelt'); console.log(n, 'Brüder', Math.round(st.x.brueder), 'Hennen', Math.round(st.x.hennen), 'im Ei', Math.round(st.x.embryonen), 'CO2', st.x.co2.toFixed(0), 'gegen', st.gx.co2.toFixed(0), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
+  await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('6unten', 300);
+  if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
   await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#feld', n + ' nächstes Kapitel'); await k.close();
 }
-const nur = process.argv[2]; // feld, fluss oder sommer, ohne Angabe alles
+const nur = process.argv[2]; // feld, fluss, sommer oder ei, ohne Angabe alles
 const lauf = (l, f) => Promise.all(l.map((w, i) => f(w, i).catch(e => { fehler++; console.log('FEHLER', f.name, i, e.message.slice(0, 400)); })));
-for (const [n, l, f] of [['feld', wege, spiele], ['fluss', fluesse, fluss], ['sommer', sommerwege, sommer]]) if (!nur || nur === n) await lauf(l, f);
+for (const [n, l, f] of [['feld', wege, spiele], ['fluss', fluesse, fluss], ['sommer', sommerwege, sommer], ['ei', eiwege, ei]]) if (!nur || nur === n) await lauf(l, f);
 await br.close(); console.log(fehler, 'Fehler'); process.exit(fehler ? 1 : 0);

@@ -25,3 +25,8 @@ export function regen(d = 4) {
 }
 export const hitze = () => { for (let i = 0; i < 14; i++) ton(4200 + (i % 2) * 260, i * .13 + (i > 6 ? .35 : 0), .07, 'sine', .018); };
 export const ende = () => [392, 494, 587, 784].forEach((f, i) => ton(f, i * .13, .5, 'triangle', .08));
+export const piep = () => { const f = 3000 + Math.random() * 900; ton(f, 0, .09, 'sine', .045, f * 1.25); ton(f * 1.1, .11, .08, 'sine', .035, f * .9); };
+export const knack = () => { ton(1900, 0, .03, 'square', .035, 700); ton(1300, .05, .04, 'square', .03, 500); };
+export const gack = () => { ton(520, 0, .09, 'sawtooth', .035, 430); ton(560, .13, .08, 'sawtooth', .03, 440); ton(780, .27, .2, 'sawtooth', .035, 560); };
+/** Band und Maschine; hört auf, wenn das letzte Küken fort ist */
+export const maschine = () => { for (let i = 0; i < 20; i++) { ton(58, i * .42, .5, 'sawtooth', .04, 55); ton(116, i * .42 + .2, .12, 'square', .012, 90); } };

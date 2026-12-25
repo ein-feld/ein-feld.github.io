@@ -100,3 +100,27 @@ export function gegenSommer(w) {
 // Rind aus Milchviehherden gegen Hülsenfrüchte, je 100 g Eiweiß
 export const RIND = { co2: 16.869, m2: 21.905 }, BOHNEN = { co2: .836, m2: 7.272 };
 export function burger(n) { const x = n * 52 * .25; return { co2: x * (RIND.co2 - BOHNEN.co2), m2: x * (RIND.m2 - BOHNEN.m2) }; }
+
+// ---------- Ein Ei ----------
+// BLE 2025: 252 Eier je Mensch, 299 Eier je Henne im Jahr. Mit jeder Henne schlüpft im Schnitt ein Bruder.
+// Früher übliches Schlachtalter 72 Wochen (52 Legewochen), verlängert bis 100 Wochen (80 Legewochen).
+export const EIER_KOPF = 252, EIER_HENNE = 299, HENNEN = Math.round(MENSCHEN * EIER_KOPF / EIER_HENNE), EI_ZEITEN = [1.4, 5], EI_EIWEISS = 7;
+export const EI = { co2: 4.209 };                             // je 100 g Eiweiß
+export const mitEiern = w => w.a !== 'keine' && w.b !== 'keine';
+const eiCo2 = w => MENSCHEN * EIER_KOPF * EI_EIWEISS / 100 * (mitEiern(w) ? EI.co2 : TOFU.co2) / 1000;
+/** neue Hennen heißt auch neue Brüder: so viele kommen in den Kasten, in den Schlachthof oder werden im Ei aussortiert */
+const neueBrueder = (x, w, n) => { if (!mitEiern(w)) return x; const imEi = w.a === 'imei' || w.c === 'imei'; return { ...x, brueder: x.brueder + (imEi ? 0 : n), embryonen: x.embryonen + (imEi ? n : 0) }; };
+export const eiStart = w => { const x = { brueder: 0, hennen: 0, embryonen: 0, co2: 0 }; return w.a ? neueBrueder(x, w, HENNEN) : x; };
+/** nach der ersten Legezeit: die alte Herde wird geschlachtet, eine neue kommt */
+export const eiWechsel = (x, w) => w.b === 'neue' ? neueBrueder({ ...x, hennen: x.hennen + HENNEN }, w, HENNEN) : x;
+export function eiJahr(x, w, dj) {
+  const n = w.b && mitEiern(w) ? HENNEN * dj * (w.b === 'neue' ? 1 : 52 / 80) : 0;
+  return { ...neueBrueder(x, w, n), hennen: x.hennen + n, co2: x.co2 + eiCo2(w) * dj };
+}
+export function eiVerlauf(w) {
+  const [a, b] = EI_ZEITEN, frueh = { a: w.a }, mitte = { a: w.a, b: w.b };
+  let x = eiJahr(eiStart(frueh), frueh, a); if (w.a !== 'keine') x = eiWechsel(x, mitte); return eiJahr(eiJahr(x, mitte, b - a), w, 10 - b);
+}
+export const gegenEi = w => mitEiern(w) ? { a: 'keine', b: null, c: 'apfelmus' } : { a: 'toeten', b: 'neue', c: null };
+/** n Frühstücke in der Woche mit Rührtofu statt zwei Eiern */
+export const fruehstueck = n => { const eier = n * 52 * 2; return { eier, monate: eier / EIER_HENNE * 12, co2: eier * EI_EIWEISS / 100 * (EI.co2 - TOFU.co2) }; };
