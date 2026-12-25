@@ -1,6 +1,6 @@
 export const TEXTE = {
 de: {
-  kapitel: 'Kapitel', naechstes: n => `Weiter: ${n}`, namen: { feld: 'Ein Feld', fluss: 'Ein Fluss' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
+  kapitel: 'Kapitel', naechstes: n => `Weiter: ${n}`, namen: { feld: 'Ein Feld', fluss: 'Ein Fluss', sommer: 'Ein Sommer' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
   titel: 'Ein Feld', unter: 'Ein Dorf, zehn Felder, eine Entscheidung. Was wird in zehn Jahren daraus?',
   los: 'Losspielen', dauer: 'Dauert etwa zwei Minuten', ton: 'Ton', tonAus: 'Ton ist aus',
   saeen: 'Säe die Sojabohnen', saeenText: 'Streich mit dem Finger oder der Maus über die braunen Felder.', saeenAlle: 'Alle Felder säen',
@@ -36,7 +36,7 @@ de: {
 <p>Wer ganz vegan isst, braucht zusätzlich Vitamin B12.</p>`,
 },
 en: {
-  kapitel: 'Chapters', naechstes: n => `Next: ${n}`, namen: { feld: 'One Field', fluss: 'One River' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
+  kapitel: 'Chapters', naechstes: n => `Next: ${n}`, namen: { feld: 'One Field', fluss: 'One River', sommer: 'One Summer' }, quelleKurz: 'Our World in Data / Poore & Nemecek 2018',
   titel: 'One Field', unter: 'One village, ten fields, one decision. What will it look like in ten years?',
   los: 'Play', dauer: 'Takes about two minutes', ton: 'Sound', tonAus: 'Sound is off',
   saeen: 'Sow the soybeans', saeenText: 'Swipe across the brown fields with your finger or mouse.', saeenAlle: 'Sow all fields',

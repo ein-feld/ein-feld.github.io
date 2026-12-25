@@ -5,20 +5,25 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const LX = 7.4, LZ = 9.5, RUND = 1.15, FLUSSBREITE = 1.75, WASSER = -.13;
 export const flussX = z => 1.35 + .65 * Math.sin(z * .36);
 export const zufall = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-export const U = { zeit: { value: 0 } };   // gemeinsame Uhr für Wind, Wasser und Wolkenschatten
+export const U = { zeit: { value: 0 }, waerme: { value: 0 } };   // gemeinsame Uhr für Wind, Wasser und Wolkenschatten
 
 const RAUSCHEN = `
 float hh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
 float rau(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }`;
-/** Wind (Attribut weh) und langsam ziehende Wolkenschatten in ein Standardmaterial einbauen */
+const WAERME = `
+uniform float uWaerme; vec3 waermebild(float t){ t=clamp(t,0.,1.); vec3 a=vec3(.02,.03,.22),b=vec3(.30,.05,.48),c=vec3(.86,.12,.22),d=vec3(1.,.52,.05),e=vec3(1.,.95,.55);
+  return t<.25?mix(a,b,t*4.):t<.5?mix(b,c,t*4.-1.):t<.75?mix(c,d,t*4.-2.):mix(d,e,t*4.-3.); }`;
+const waermeZeile = heiss => `#include <opaque_fragment>
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,waermebild(${heiss})*(.76+.3*min(1.,dot(outgoingLight,vec3(.3,.55,.15))*1.6)),uWaerme);`;
+/** Wind (Attribut weh; negative Werte sind keine Halme, sondern heiße Flächen fürs Wärmebild) und langsam ziehende Wolkenschatten in ein Standardmaterial einbauen */
 function lebendig(m, wind) {
   m.onBeforeCompile = s => {
-    s.uniforms.uZeit = U.zeit;
-    s.vertexShader = 'varying vec2 vOrt; uniform float uZeit;' + (wind ? 'attribute float weh;' : '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vec3 ort=(modelMatrix*vec4(transformed,1.)).xyz; vOrt=ort.xz;
-      ${wind ? 'float bo=sin(uZeit*1.5+ort.x*.55+ort.z*.4)+.45*sin(uZeit*3.7+ort.x*1.7); transformed.x+=bo*weh; transformed.z+=bo*weh*.5;' : ''}`);
-    s.fragmentShader = 'varying vec2 vOrt; uniform float uZeit;' + RAUSCHEN + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.82,.92),smoothstep(.56,.74,rau(vOrt*.17+vec2(uZeit*.045,-uZeit*.02))));`);
+    s.uniforms.uZeit = U.zeit; s.uniforms.uWaerme = U.waerme;
+    s.vertexShader = 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + (wind ? 'attribute float weh;' : '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 ort=(modelMatrix*vec4(transformed,1.)).xyz; vOrt=ort.xz; vHeiss=${wind ? 'weh>0.?.12:weh<0.?-weh:.42' : '0.'};
+      ${wind ? 'float bo=sin(uZeit*1.5+ort.x*.55+ort.z*.4)+.45*sin(uZeit*3.7+ort.x*1.7); transformed.x+=bo*max(weh,0.); transformed.z+=bo*max(weh,0.)*.5;' : ''}`);
+    s.fragmentShader = 'varying float vHeiss; varying vec2 vOrt; uniform float uZeit;' + RAUSCHEN + WAERME + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.82,.92),smoothstep(.56,.74,rau(vOrt*.17+vec2(uZeit*.045,-uZeit*.02))));`).replace('#include <opaque_fragment>', waermeZeile(wind ? 'vHeiss' : '.24+.36*smoothstep(-.12,.12,texture2D(map,vMapUv).r-texture2D(map,vMapUv).g)'));
   };
   m.customProgramCacheKey = () => 'lebendig' + wind;
   return m;
@@ -90,9 +95,9 @@ export function grundwasser(m) { ggeo ??= band([[-.54, -.06, 0, .03], [-.72, -.0
 export function wasser() {
   const m = new THREE.MeshStandardMaterial({ color: 0x3fb0e0, roughness: .22, transparent: true }); m.userData.dreck = { value: 0 };
   m.onBeforeCompile = s => {
-    s.uniforms.uZeit = U.zeit; s.uniforms.uDreck = m.userData.dreck;
+    s.uniforms.uZeit = U.zeit; s.uniforms.uDreck = m.userData.dreck; s.uniforms.uWaerme = U.waerme;
     s.vertexShader = 'attribute vec3 lage; varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lage;');
-    s.fragmentShader = 'varying vec3 vL; uniform float uZeit,uDreck;' + RAUSCHEN + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
+    s.fragmentShader = 'varying vec3 vL; uniform float uZeit,uDreck;' + RAUSCHEN + WAERME + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
       float q=abs(vL.x), st=vL.y-uZeit*(.55-.35*uDreck), klar=1.-uDreck;
       float w1=rau(vec2(vL.x*3.2+sin(vL.y)*.3,st*1.3)), w2=rau(vec2(vL.x*7.+4.,st*2.6+9.));
       vec3 F=diffuseColor.rgb;
@@ -104,7 +109,7 @@ export function wasser() {
       float a1=smoothstep(ab,ab+.05,al)*step(.3,uDreck);
       F=mix(F,mix(vec3(.17,.24,.04),vec3(.36,.42,.08),rau(vL.xy*vec2(9.,8.))),a1*.94*(1.-vL.z*.6));
       float fall=smoothstep(.45,.75,rau(vec2(vL.x*9.,vL.y*1.1-uZeit*2.6))); F=mix(F,mix(F*1.25,vec3(1.),.35+.5*klar),fall*vL.z);
-      diffuseColor.rgb=F; diffuseColor.a=mix(.93,1.-smoothstep(LAENGE,1.,(vL.y-${LZ.toFixed(1)})/2.1),step(.001,vL.z));`.replace('LAENGE', '.35'));
+      diffuseColor.rgb=F; diffuseColor.a=mix(.93,1.-smoothstep(LAENGE,1.,(vL.y-${LZ.toFixed(1)})/2.1),step(.001,vL.z));`.replace('LAENGE', '.35')).replace('#include <opaque_fragment>', waermeZeile('.06'));
   };
   m.customProgramCacheKey = () => 'wasser';
   if (!wgeo) {

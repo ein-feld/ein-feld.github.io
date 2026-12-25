@@ -20,4 +20,5 @@ export function regen(d = 4) {
   const q = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime; q.buffer = b; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = .4;
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .6); g.gain.exponentialRampToValueAtTime(.0001, t + d); q.connect(f).connect(g).connect(ctx.destination); q.start();
 }
+export const hitze = () => { for (let i = 0; i < 14; i++) ton(4200 + (i % 2) * 260, i * .13 + (i > 6 ? .35 : 0), .07, 'sine', .018); };
 export const ende = () => [392, 494, 587, 784].forEach((f, i) => ton(f, i * .13, .5, 'triangle', .08));

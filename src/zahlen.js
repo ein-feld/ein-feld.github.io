@@ -76,3 +76,27 @@ export function simuliere(w) {
 export function gegenFluss(w) {
   return w.n > 0 ? { n: 0, e1: 'ablehnen', e2: w.e2 } : { n: 400, e1: w.e1 === 'ablehnen' ? 'weg' : 'trotzdem', e2: w.e2 };
 }
+
+// ---------- Ein Sommer ----------
+// Echt sind die Abstände: Baumschatten macht Asphalt 14 bis 23 Grad kühler (Napoli u. a. 2016), Gras bleibt bis zu 24 Grad kühler als Beton (Armson u. a. 2012).
+// Berlin: im Sommer im Mittel 3 bis 4 Grad Unterschied zum Umland, höchstens gut 11 (Umweltbundesamt). Die Werte für das Dorf sind Spielrechnungen.
+export const PLAETZE_SOMMER = 12, AUTOS = { asphalt: 4, schatten: 3, park: 0 }, UMLAND = 18.5, TROPEN = 20;
+export const SOMMER_ZEITEN = [2.5, 6];
+const zaehl = (w, a) => w.art.filter(x => x === a).length;
+export const autos = w => w.art.reduce((n, a) => n + (AUTOS[a] ?? 0), 0);
+/** wie groß die Bäume nach so vielen Jahren sind, 0 bis 1 */
+export const reife = jahr => .35 + .65 * Math.min(1, jahr / 10);
+/** Boden an einem heißen Mittag, je Fläche und im Mittel über den Platz */
+export const boden = (a, jahr) => a === 'asphalt' ? 55 : a === 'schatten' ? 55 - 18 * reife(jahr) : 37 - 6 * reife(jahr);
+export const bodenMittel = (w, jahr) => w.art.reduce((n, a) => n + boden(a ?? 'park', jahr), 0) / PLAETZE_SOMMER;
+/** Luft an den Häusern in einer Hitzenacht */
+export const nacht = (w, jahr) => UMLAND + .4 + (3.1 * zaehl(w, 'asphalt') + (3.1 - 2.2 * reife(jahr)) * zaehl(w, 'schatten') - .4 * reife(jahr) * zaehl(w, 'park')) / PLAETZE_SOMMER + (w.e1 === 'klima' ? .4 : 0);
+/** Kubikmeter Regenwasser im Kanal: 12 Flächen zu 100 m², 40 l je m² in einer Stunde; 90 % laufen von Asphalt ab, 10 % von der Wiese */
+export const abfluss = w => (zaehl(w, 'asphalt') * .9 + zaehl(w, 'schatten') * .8 + zaehl(w, 'park') * .1) * 100 * 40 / 1000 * (w.e2 === 'mulde' ? .5 : 1);
+export function gegenSommer(w) {
+  const grau = w.art.filter(a => a !== 'park').length >= 6;
+  return { art: Array.from({ length: PLAETZE_SOMMER }, (_, i) => grau ? (i < 3 ? 'schatten' : 'park') : 'asphalt'), e1: grau ? 'bus' : 'klima', e2: w.e2 };
+}
+// Rind aus Milchviehherden gegen Hülsenfrüchte, je 100 g Eiweiß
+export const RIND = { co2: 16.869, m2: 21.905 }, BOHNEN = { co2: .836, m2: 7.272 };
+export function burger(n) { const x = n * 52 * .25; return { co2: x * (RIND.co2 - BOHNEN.co2), m2: x * (RIND.m2 - BOHNEN.m2) }; }

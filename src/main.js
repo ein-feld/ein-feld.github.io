@@ -3,7 +3,9 @@ import { Welt, LX, LZ } from './welt.js';
 import { U, wolken } from './natur.js';
 import { feld } from './feld.js';
 import { fluss } from './fluss.js';
+import { sommer } from './sommer.js';
 import { FLUSS } from './texte-fluss.js';
+import { SOMMER } from './texte-sommer.js';
 import * as Klang from './klang.js';
 import { TEXTE } from './texte.js';
 
@@ -78,15 +80,16 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
     liste.forEach(n => an('w-' + n, () => { leer(); dann(n); }));
   });
 }
-const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, lauf() { phase = 'lauf'; laeuft = true; } };
-const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel) }, FOLGE = Object.keys(KAPITEL);
-let kap;
-const texte = () => { T = kap.id === 'fluss' ? { ...TEXTE[sprache], ...FLUSS[sprache] } : TEXTE[sprache]; };
+const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, lauf() { phase = 'lauf'; laeuft = true; } };
+const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel) }, FOLGE = Object.keys(KAPITEL);
+let kap, waermeZiel = 0;
+const EIGENE = { fluss: FLUSS, sommer: SOMMER };
+const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] }); };
 function neu(vorschau = false) {
   runde++;
   for (const w of [welt, andere]) if (w) { szene.remove(w.g); w.g.traverse(o => { if (o.geometry !== undefined && !o.geometry.userData.geteilt) o.geometry.dispose(); }); }
   andere = null; welt = kap.neu(vorschau); welt.klang = n => Klang[n]?.(); szene.add(welt.g);
-  jahr = 0; laeuft = false; erledigt = 0; teilung = .5;
+  jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0;
   $('regler').hidden = $('schildL').hidden = $('schildR').hidden = $('werte').hidden = true;
 }
 function start() {
@@ -107,7 +110,7 @@ function werte() {
 // ---------- Ende ----------
 function ende() {
   phase = 'ende'; laeuft = false; Klang.ende();
-  andere = kap.gegenwelt(); andere.fertig(); szene.add(andere.g); $('werte').hidden = true; zeige(endeKarte);
+  andere = kap.gegenwelt(); andere.fertig(); szene.add(andere.g); $('werte').hidden = true; kap.amEnde?.(); teilung = kap.teilung ?? .5; zeige(endeKarte);
 }
 function endeKarte() {
   const [a, b] = kap.zeilen(), [na, nb] = kap.namen(), naechstes = FOLGE[(FOLGE.indexOf(kap.id) + 1) % FOLGE.length], td = z => `<td${z[2] ? ' class="rot"' : ''}>${z[1]}</td>`;
@@ -116,12 +119,12 @@ function endeKarte() {
   ${a.map((z, i) => `<tr><td>${z[0]}</td>${td(z)}${td(b[i])}</tr>`).join('')}</table>
   ${kap.saetze()}
   <button class="haupt" id="teilen">${T.teilen}</button><button class="neben" id="weiter">${T.naechstes(T.namen[naechstes])}</button><button class="neben" id="nochmal">${T.nochmal}</button>
-  <h3>${T.duTitel}</h3><label for="mahl" id="mahlText"></label><input id="mahl" type="range" min="1" max="7" value="${mahlzeiten}"><p id="mahlErg" style="margin-top:0"></p>
+  <h3>${T.duTitel}</h3>${T.duIntro ? `<p>${T.duIntro}</p>` : ''}<label for="mahl" id="mahlText"></label><input id="mahl" type="range" min="1" max="7" value="${mahlzeiten}"><p id="mahlErg" style="margin-top:0"></p>
   <h3>${T.rezept}</h3><p class="leise" style="margin-top:0">${T.rezeptZeit}</p><ol>${T.rezeptListe.map(x => `<li>${x}</li>`).join('')}</ol>
   <details><summary>${T.quellen}</summary>${T.quellenText}</details>`, true);
   const m = () => { mahlzeiten = +$('mahl').value; $('mahlText').textContent = T.duFrage(mahlzeiten); $('mahlErg').innerHTML = kap.du(mahlzeiten); };
   $('mahl').addEventListener('input', m); m();
-  an('teilen', teile); an('nochmal', los); an('weiter', () => { location.hash = naechstes; });
+  kap.nachKarte?.(); an('teilen', teile); an('nochmal', los); an('weiter', () => { location.hash = naechstes; });
   $('schildL').innerHTML = `${T.dein} <small>${na}</small>`; $('schildR').innerHTML = `${T.anderes} <small>${nb}</small>`;
   $('griff').innerHTML = SVG.griff; $('griff').setAttribute('aria-label', T.ende);
   $('regler').hidden = $('schildL').hidden = $('schildR').hidden = false;
@@ -132,16 +135,16 @@ function teilbild() {
   const c = document.createElement('canvas'), W = 1080, HH = 1350, h = 520; c.width = W; c.height = HH;
   const x = c.getContext('2d'), v = x.createLinearGradient(0, 0, 0, HH); v.addColorStop(0, '#bfe0e6'); v.addColorStop(1, '#e9f0dc'); x.fillStyle = v; x.fillRect(0, 0, W, HH);
   const schrift = (g, s) => `${g} ${s}px "Segoe UI","Roboto","Helvetica Neue",sans-serif`;
-  renderer.setPixelRatio(1); renderer.setSize(W, h, false); einpassen({ x: 330, y: 8, w: 740, h: h - 16 }, W, h); renderer.setScissorTest(false); himmel.visible = false;
+  renderer.setPixelRatio(1); renderer.setSize(W, h, false); einpassen({ x: 330, y: 8, w: 740, h: h - 16 }, W, h); renderer.setScissorTest(false); himmel.visible = false; const warm = U.waerme.value; U.waerme.value = kap.id === 'sommer' ? 1 : 0;
   x.fillStyle = '#1f3329'; x.font = schrift(800, 62); T.teilenKopf.forEach((t, i) => x.fillText(t, 54, 104 + i * 72));
   [welt, andere].forEach((w, i) => {
     welt.g.visible = w === welt; andere.g.visible = w === andere; renderer.clear(); renderer.render(szene, kamera);
     const y = 220 + i * (h + 10), b = kap.zeilen()[i]; x.drawImage(renderer.domElement, 0, y);
     const n = kap.namen()[i]; x.fillStyle = '#1f3329'; x.font = schrift(800, 42); x.fillText(n[0].toUpperCase() + n.slice(1), 54, y + 90);
-    (kap.id === 'fluss' ? b.slice(1) : b.slice(0, 3)).forEach(([t, a], j) => { x.font = schrift(800, 50); x.fillText(a, 54, y + 180 + j * 108); x.font = schrift(500, 26); x.fillText(t, 54, y + 214 + j * 108); });
+    (kap.id !== 'feld' ? b.slice(1) : b.slice(0, 3)).forEach(([t, a], j) => { x.font = schrift(800, 50); x.fillText(a, 54, y + 180 + j * 108); x.font = schrift(500, 26); x.fillText(t, 54, y + 214 + j * 108); });
   });
   x.font = schrift(500, 24); x.fillStyle = '#57685e'; x.fillText(`${T.titel} · ${T.quelleKurz}`, 54, HH - 30);
-  himmel.visible = true; groesse(); return c;
+  himmel.visible = true; U.waerme.value = warm; groesse(); return c;
 }
 function teile() {
   teilbild().toBlob(async blob => {
@@ -157,7 +160,7 @@ function teile() {
 const strahl = new THREE.Raycaster(); let zieht = false;
 function zeiger(e, tippen) {
   strahl.setFromCamera(new THREE.Vector2(e.clientX / B * 2 - 1, 1 - e.clientY / H * 2), kamera);
-  if (kap.streicht) { const t = strahl.intersectObjects(welt.kacheln.slice(0, 10).map(k => k.netze.acker))[0]; if (t) kap.kachel(t.object.userData.kachel); }
+  if (kap.streicht) { const t = strahl.intersectObjects(kap.ziele?.() ?? welt.kacheln.slice(0, 10).map(k => k.netze.acker))[0]; if (t) kap.kachel(t.object.userData.kachel); }
   else if (tippen && welt.sauen) { const t = strahl.intersectObjects(welt.sauen)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.grunz(); } }
 }
 $('bild').addEventListener('pointerdown', e => { Klang.starte(); zieht = true; zeiger(e, true); });
@@ -187,7 +190,7 @@ function takt(jetzt) {
     if (jahr >= 10 - 1e-6 && laeuft) { laeuft = false; werte(); spaeter(ende, 1); }
   }
   if (!$('werte').hidden && (hud += dt) > .12) { hud = 0; werte(); }
-  U.zeit.value += dt; for (const w of himmel.children) w.position.x = w.userData.x + Math.sin(U.zeit.value * .05 + w.userData.p) * 1.6;
+  U.waerme.value += (waermeZiel - U.waerme.value) * Math.min(1, dt * 3); U.zeit.value += dt; for (const w of himmel.children) w.position.x = w.userData.x + Math.sin(U.zeit.value * .05 + w.userData.p) * 1.6;
   welt.schritt(dt); andere?.schritt(dt);
   const z = platz(), w = rahmen.da ? 1 - Math.exp(-dt * 7) : 1; rahmen.da = true;
   let anders = w === 1; for (const k of ['x', 'y', 'w', 'h']) { const d = z[k] - rahmen[k]; if (Math.abs(d) > .3) anders = true; rahmen[k] += d * w; }
@@ -199,4 +202,4 @@ function takt(jetzt) {
   male(B, H);
 }
 groesse(); start(); requestAnimationFrame(takt);
-window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles }; }, teilbild, bild: i => { const v = kamera, p = new THREE.Vector3(welt.kacheln[i].x, 0, welt.kacheln[i].z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
+window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, aufrufe: renderer.info.render.calls, dreiecke: renderer.info.render.triangles }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };

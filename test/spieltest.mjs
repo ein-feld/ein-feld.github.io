@@ -13,7 +13,7 @@ const G = { hoch: [390, 844, 'de-DE', true], klein: [360, 640, 'en-GB', true], b
 const wege = [['hoch', 'schwein', 'roden', 'alles'], ['hoch', 'tofu', 'wald', 'hacken'], ['klein', 'schwein', 'weniger', 'lager'], ['breit', 'tofu', 'verkaufen', 'spritzen'], ['quer', 'schwein', 'import', 'lager']];
 async function spiele([g, art, e1, e2], nr) {
   const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `${nr}-${g}-${art}-${e1}`;
-  s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log(n, m.type(), m.text().slice(0, 200)); });
+  s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log(n, m.type(), m.text().slice(0, 200)); });
   const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
   await s.goto(url); await bild('0start', 1200); await passt('start'); await s.click('#los'); await s.waitForTimeout(1000);
@@ -38,7 +38,7 @@ async function spiele([g, art, e1, e2], nr) {
 const fluesse = [['hoch', 400, 'trotzdem', 'rand', 'filter', 400], ['hoch', 0, 'ablehnen', 'streifen', null, 0], ['klein', 600, 'trotzdem', 'streifen', 'runter', 170], ['breit', 100, 'annehmen', 'rand', null, 100], ['quer', 300, 'weg', 'streifen', null, 300], ['klein', 500, 'abgeben', 'rand', null, 170]];
 async function fluss([g, tiere, e1, e2, e3, amEnde], nr) {
   const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `f${nr}-${g}-${tiere}-${e1}`;
-  s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); });
+  s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); });
   const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
   if (nr === 0) { await s.goto(url); await s.waitForTimeout(600); await s.click('nav a[href="#fluss"]'); } else await s.goto(url + '#fluss');
@@ -54,9 +54,29 @@ async function fluss([g, tiere, e1, e2, e3, amEnde], nr) {
   pruefe(Math.abs(st.fluss - Z.flussGuete(st.weg)) < 5, n + ' Fluss ' + st.fluss); console.log(n, 'Nitrat', st.nitrat.toFixed(0), 'gegen', st.gx.toFixed(0), 'Fluss', st.fluss.toFixed(0));
   await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('7unten', 300);
   if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
+  await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#sommer', n + ' nächstes Kapitel'); await k.close();
+}
+// Kapitel 3: [Format, Parkflächen, erste, zweite Entscheidung, erwartete Parkplätze]
+const sommerwege = [['hoch', 12, 'klima', 'kanal', 48], ['hoch', 0, 'bus', 'mulde', 0], ['klein', 12, 'baeume', 'mulde', 36], ['breit', 9, 'haelfte', 'kanal', 12], ['quer', 3, 'mehr', 'mulde', 24]];
+async function sommer([g, grau, e1, e2, amEnde], nr) {
+  const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `s${nr}-${g}-${grau}-${e1}`;
+  s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
+  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` }));
+  const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
+  await s.goto(url + '#sommer'); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#bauen'); await s.waitForTimeout(1200); await passt('malen');
+  if (grau && grau < 12) for (let i = 0; i < grau; i++) { const [x, y] = await s.evaluate(i => window.__feld.bild(i), i); await s.mouse.move(x, y); await s.mouse.down(); await s.mouse.up(); }
+  if (grau < 12) await s.click('#p-park'); if (grau && grau < 12) await bild('1malen', 500);
+  await s.click('#bauen'); pruefe((await s.evaluate(() => window.__feld.stand.weg.art.filter(a => a === 'asphalt').length)) === grau, n + ' gemalte Flächen'); await bild('2gemalt'); await s.click('#bauen');
+  await s.waitForSelector('#w-' + e1); await bild('3hitze', 1500); await passt('hitze'); await s.click('#w-' + e1);
+  await s.waitForSelector('#w-' + e2); await bild('4regen', 1500); await passt('regen'); await s.click('#w-' + e2);
+  await s.waitForSelector('#teilen', { timeout: 15000 }); await bild('5ende', 3500); await passt('ende'); await s.click('#kamera'); await bild('6ohne', 1800); await s.click('#kamera');
+  const st = await s.evaluate(() => window.__feld.stand); pruefe(st.autos === amEnde, n + ' Parkplätze ' + st.autos); pruefe(Math.abs(st.nacht - Z.nacht(st.weg, 10)) < .05, n + ' Nacht'); pruefe((Z.nacht(st.weg, 10) - Z.nacht(st.gegen, 10)) * (st.weg.art.filter(a => a !== 'park').length >= 6 ? 1 : -1) > 0, n + ' Vergleich verkehrt herum');
+  console.log(n, 'Nacht', st.nacht.toFixed(1), 'gegen', Z.nacht(st.gegen, 10).toFixed(1), 'Boden', Z.bodenMittel(st.weg, 10).toFixed(0), 'gegen', Z.bodenMittel(st.gegen, 10).toFixed(0), 'Regen', Z.abfluss(st.weg).toFixed(0), 'gegen', Z.abfluss(st.gegen).toFixed(0), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
+  await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); }); await bild('7unten', 300);
+  if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
   await s.click('#sprache'); await passt('andere Sprache'); await s.click('#weiter'); await s.waitForSelector('#los'); pruefe((await s.evaluate(() => location.hash)) === '#feld', n + ' nächstes Kapitel'); await k.close();
 }
-const nur = process.argv[2]; // feld oder fluss, ohne Angabe beides
+const nur = process.argv[2]; // feld, fluss oder sommer, ohne Angabe alles
 const lauf = (l, f) => Promise.all(l.map((w, i) => f(w, i).catch(e => { fehler++; console.log('FEHLER', f.name, i, e.message.slice(0, 400)); })));
-if (nur !== 'fluss') await lauf(wege, spiele); if (nur !== 'feld') await lauf(fluesse, fluss);
+for (const [n, l, f] of [['feld', wege, spiele], ['fluss', fluesse, fluss], ['sommer', sommerwege, sommer]]) if (!nur || nur === n) await lauf(l, f);
 await br.close(); console.log(fehler, 'Fehler'); process.exit(fehler ? 1 : 0);

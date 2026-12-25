@@ -73,7 +73,7 @@ const menschGeo = (f, haar) => mergeGeometries([teil(Z, f, 0, .15, 0, 0, .15, .2
 const fischGeo = () => mergeGeometries([teil(KU, 0xf0924c, 0, 0, 0, 0, .1, .15, .32), teil(KE, 0xe07a35, 0, 0, -.2, 0, .05, .16, .15, Math.PI / 2)]);
 
 export class Welt {
-  constructor({ frucht = 'soja', brunnen = false } = {}) {
+  constructor({ frucht = 'soja', brunnen = false, platz = false } = {}) {
     this.frucht = frucht; this.nitrat = 12; this.regnet = 0; this.nass = 0; this.pumpt = 0;
     this.g = new THREE.Group(); this.tw = []; this.zeit = 0; this.fluss = 80; this.flussZiel = 80; this.schweine = 0; this.klang = null;
     const r = zufall(4711);
@@ -82,10 +82,10 @@ export class Welt {
       const k = { nr: i, x, z, art: null, netze: {} };
       const rr = zufall(100 + i * 37);
       for (const a of ['acker', frucht, 'wald', 'stumpf']) { const m = netz(MACHE[a](rr)); m.position.set(x, 0, z); m.scale.y = .001; m.visible = false; m.userData.kachel = i; k.netze[a] = m; this.g.add(m); }
-      this.zeige(k, i < FELDER ? (brunnen ? ['acker', frucht] : ['acker']) : ['wald'], 0);
+      this.zeige(k, i < FELDER ? (brunnen || platz ? ['acker', frucht] : ['acker']) : ['wald'], 0);
       return k;
     });
-    if (brunnen) this._brunnen();
+    if (brunnen || platz) this._regen(); if (brunnen) this._brunnen(); if (platz) this._platz();
   }
   _wasser(r) {
     const w = wasser(); this.wmat = w.material; this.g.add(w);
@@ -150,8 +150,55 @@ export class Welt {
     const r = zufall(31), gm = new THREE.MeshStandardMaterial({ color: F.guelle, roughness: 1 });
     this.flecken = Array.from({ length: 20 }, (_, i) => { const z = -8 + r() * 16.4, m = new THREE.Mesh(new THREE.CircleGeometry(.5, 8).rotateX(-Math.PI / 2), gm), s = .3 + r() * .4; m.position.set(-.75 + (flussX(z) + .1) * r() * .5, .016 + i * .0006, z); m.userData = { i, s, a: 0 }; m.receiveShadow = true; m.scale.setScalar(.001); this.g.add(m); return m; });
     this.fleck = 0;
+  }
+  _regen() { const r = zufall(57);
     this.tropfen = new THREE.InstancedMesh(new THREE.BoxGeometry(.03, .5, .03), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .65 }), 220); this.tropfen.frustumCulled = false; this.tropfen.visible = false;
     this.tp = Array.from({ length: 220 }, () => [(r() - .5) * LX * 2, r() * 7, (r() - .5) * LZ * 2]); this.g.add(this.tropfen);
+  }
+  // ---------- Ein Sommer ----------
+  _platz() {
+    this.alter = 0; this.busV = 0; this.plaetze = [];
+    const heiss = (l, w) => { l.forEach(g => g.attributes.weh.array.fill(-w)); return l; }, farben = [0xd9534f, 0xf2f2ee, 0x3f7fbf, 0x56606a, 0xf0b63c, 0x7fa9a0];
+    const PB = 1.62, PT = .98, wagen = (x, f) => [teil(K, f, x, .15, .05, 0, .27, .15, .62), teil(K, 0x2c3b44, x, .265, .08, 0, .23, .11, .34), teil(K, f, x, .325, .08, 0, .22, .02, .3), ...[[-.13, -.13], [.13, -.13], [-.13, .24], [.13, .24]].map(([a, b]) => teil(K, 0x20262a, x + a, .09, b, 0, .04, .11, .12)), teil(K, 0xfff3c4, x, .16, .365, 0, .2, .04, .01)];
+    for (let i = 0; i < 12; i++) {
+      const r = zufall(900 + i * 53), x = i % 2 ? 6.1 : 3.5, z = -.95 - Math.floor(i / 2) * 1.02, f = () => farben[Math.floor(r() * 6)], p = { teile: {}, art: null, x, z };
+      const setze = (n, t) => { const m = netz(t); m.position.set(x, 0, z); m.visible = false; m.scale.setScalar(.001); m.userData.gr = 0; p.teile[n] = m; this.g.add(m); return m; };
+      const linien = [-.8, -.4, 0, .4, .8].map(a => teil(K, 0xf4f1e4, a, .062, .05, 0, .025, .012, .78)), flach = teil(K, 0x4b5157, 0, .02, 0, 0, PB, .08, PT);
+      setze('asphalt', heiss([flach, ...linien, ...[-.6, -.2, .2, .6].flatMap(a => wagen(a, f()))], .96));
+      setze('schatten', heiss([flach.clone(), ...linien.map(g => g.clone()), ...[-.6, -.2, .2].flatMap(a => wagen(a, f())), teil(K, 0x7a5a3c, .6, .065, 0, 0, .34, .03, .8)], .55));
+      setze('schattenBaum', [...baum(r, .6, -.2, .95), ...baum(r, .6, .28, .8)]);
+      const w = []; for (let k = 0; k < 9; k++) { const g = .1 + r() * .08, a = (r() - .5) * 1.4, b = (r() - .5) * .8; w.push(gruen(I, F.laub3, a, .05, b, 0, g * 1.5, g, g * 1.5, .01)); if (k % 2) w.push(teil(I, [0xf2d14b, 0xf09ab0, 0xffffff, 0xb79be0][k % 4], a, .14, b, 0, .08, .08, .08)); }
+      if (i % 3 === 0) w.push(teil(K, F.holz, .1, .17, .36, 0, .5, .04, .14), teil(K, F.holz, .1, .28, .43, 0, .5, .12, .03), teil(K, F.dunkel, -.08, .08, .36, 0, .04, .16, .12), teil(K, F.dunkel, .28, .08, .36, 0, .04, .16, .12));
+      if (i % 4 === 1) { const m = menschGeo([0xd9534f, 0x3f7fbf, 0xf0b63c][i % 3], 0x4a3020); m.translate(.05, 0, .3); w.push(m); }
+      setze('park', w); setze('parkBaum', [...baum(r, -.5, -.2, 1), ...baum(r, .5, -.12, 1.05), ...(i % 2 ? baum(r, -.05, .25, .7) : [])]);
+      const offen = setze('offen', [...[[-.76, -.44], [.76, -.44], [-.76, .44], [.76, .44]].map(([a, b]) => teil(K, F.wand2, a, .12, b, 0, .05, .24, .05)), ...[-.44, .44].map(b => teil(K, 0xfff6dc, 0, .19, b, 0, 1.52, .025, .02)), ...[-.76, .76].map(a => teil(K, 0xfff6dc, a, .19, 0, 0, .02, .025, .88))]); offen.visible = true; offen.userData.gr = 1; offen.scale.setScalar(1);
+      p.ziel = new THREE.Mesh(K, mat); p.ziel.scale.set(PB + .06, .1, PT + .06); p.ziel.position.set(x, .03, z); p.ziel.visible = false; p.ziel.userData.kachel = i; this.g.add(p.ziel);
+      p.pfuetze = new THREE.Mesh(PFUETZE, PFUETZENMAT); p.pfuetze.position.set(x, .068, z); p.pfuetze.visible = false; this.g.add(p.pfuetze);
+      this.plaetze.push(p);
+    }
+    const bus = [teil(K, 0xf4c64e, 0, .36, 0, 0, .42, .46, 1.25), teil(K, 0x2c3b44, 0, .43, 0, 0, .43, .2, 1.12), teil(K, F.weiss, 0, .61, 0, 0, .4, .04, 1.2), ...[[-.2, .38], [.2, .38], [-.2, -.38], [.2, -.38]].map(([a, b]) => teil(K, 0x20262a, a, .11, b, 0, .06, .2, .2))];
+    this.bus = netz(bus); this.bus.visible = false; this.g.add(this.bus);
+  }
+  platzArt(i, art) { this.plaetze[i].art = art; }
+  klimageraete() {
+    if (this.klimaN) return; const t = [];
+    for (const [x, z, s] of [[3.35, 3.3, -1], [3.0, 5.0, -1], [2.95, 6.8, -1], [3.35, 8.4, -1], [6.2, 2.9, 1], [6.2, 4.6, 1], [6.2, 6.3, 1], [6.2, 8.1, 1]]) for (const e of [-.18, .2]) { const g = [teil(K, 0xf2f4f2, x + e, .42, z + .56, 0, .26, .2, .14), teil(Z, 0x56606a, x + e, .42, z + .635, 0, .15, .02, .15, Math.PI / 2)]; g.forEach(q => q.attributes.weh.array.fill(-1)); t.push(...g); }
+    this.klimaN = netz(t); this.g.add(this.klimaN);
+  }
+  mulden() {
+    if (this.muldeN) return; const r = zufall(44), t = [];
+    for (const [x, z] of [[3.45, .32], [5.95, .3]]) { t.push(teil(Z, 0x6f8f4a, x, .012, z, 0, 1.35, .03, .72), teil(Z, 0x55a9c4, x, .022, z, 0, 1.02, .03, .46)); for (let k = 0; k < 18; k++) { const a = k / 18 * 6.28, h = .18 + r() * .2; t.push(gruen(HALM, 0x7fae4a, x + Math.cos(a) * .58, h / 2, z + Math.sin(a) * .29, 0, .07, h, .07, .1, false)); if (k % 3 === 0) t.push(teil(I, [0xb79be0, 0xf2d14b, 0xf09ab0][k / 3 % 3], x + Math.cos(a) * .6, h, z + Math.sin(a) * .31, 0, .08, .08, .08)); } }
+    this.muldeN = this._bau(t, 0, 0);
+  }
+  kanal() { if (this.kanalN) return; const z = -.6, x = flussX(z) + 1; this.kanalN = this._bau([teil(K, 0xb9b6aa, .12, .02, 0, 0, .3, .42, .8), teil(KU, 0x2a3136, -.05, .02, 0, 0, .1, .3, .3), teil(K, 0xa3a196, .12, .25, 0, 0, .36, .05, .88)], x, z); }
+  _platzSchritt(dt, z) {
+    const reif = .45 + .55 * Math.min(1, this.alter / 10);
+    for (const p of this.plaetze) {
+      const an = { asphalt: ['asphalt'], schatten: ['schatten', 'schattenBaum'], park: ['park', 'parkBaum'] }[p.art] ?? ['offen'];
+      for (const [n, m] of Object.entries(p.teile)) { const u = m.userData, ziel = an.includes(n) ? n.endsWith('Baum') ? reif : 1 : 0; u.gr += (ziel - u.gr) * Math.min(1, dt * 8); m.visible = u.gr > .02; if (m.visible) m.scale.set(n.endsWith('Baum') ? .55 + .45 * u.gr : 1, u.gr, n.endsWith('Baum') ? .55 + .45 * u.gr : 1); }
+      const nass = p.art === 'asphalt' || p.art === 'schatten' ? this.nass : 0; p.pfuetze.visible = nass > .05; p.pfuetze.scale.setScalar(Math.max(.001, nass));
+    }
+    this.bus.visible = this.busV > 0; if (this.busV) { const p = (z * this.busV) % (LZ * 2 + 4), zz = LZ - p; this.bus.visible = p < LZ * 2 - .8 && p > .8; this.bus.position.set(4.9, .02, zz); }
   }
   /** Ställe und Tiere so groß, wie es zur Zahl passt; auch wieder kleiner */
   schweineZahl(n) {
@@ -214,12 +261,16 @@ export class Welt {
       this.gwmat.color.setHex(0x4fb3d9).lerp(new THREE.Color(0xb0487c), Math.min(1, Math.max(0, (this.nitrat - 20) / 90)));
       this.flecken.forEach(m => { const u = m.userData, ziel = this.fleck * 20 > u.i ? u.s : .001; u.a += (ziel - u.a) * Math.min(1, dt * 2); m.visible = u.a > .01; m.scale.setScalar(Math.max(.001, u.a)); });
       this.pumpt = Math.max(0, this.pumpt - dt * 2.4); this.hebel.rotation.z = -Math.sin(this.pumpt * Math.PI) * .7;
+    }
+    if (this.tropfen) {
       this.nass += (this.regnet - this.nass) * Math.min(1, dt * 2.5); this.tropfen.visible = this.nass > .03; this.tropfen.material.opacity = .65 * this.nass;
       if (this.tropfen.visible) { const m = new THREE.Matrix4(); this.tp.forEach((p, i) => { p[1] -= dt * 13; if (p[1] < 0) p[1] += 7; this.tropfen.setMatrixAt(i, m.makeTranslation(p[0], p[1], p[2])); }); this.tropfen.instanceMatrix.needsUpdate = true; }
     }
+    if (this.plaetze) this._platzSchritt(dt, z);
     this.wagen.visible = this.wagenV > 0;
     if (this.wagenV) { const p = (z * this.wagenV) % (LZ * 2 + 5); const zz = -LZ + p; this.wagen.visible = p < LZ + .4; this.wagen.position.set(4.62, .04, zz); }
   }
 }
+const PFUETZE = new THREE.CircleGeometry(.5, 20).rotateX(-Math.PI / 2).scale(1.45, 1, .8), PFUETZENMAT = new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: .15, transparent: true, opacity: .75 }); PFUETZE.userData.geteilt = true;
 const RAUCH = [0, 1, 2, 3, 4].map(() => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })), VOGEL = new THREE.MeshBasicMaterial({ color: 0x33454a, side: THREE.DoubleSide });
 const feder = t => t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) * Math.cos(t * 5);
