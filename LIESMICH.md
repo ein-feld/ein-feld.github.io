@@ -19,4 +19,5 @@ Fluss, Nitratwerte und Temperaturen sind Spielrechnungen, der Rest ist aus Quell
 - Entzieht ein Handy dem Spiel die Grafik, malt es nach ein bis zwei Sekunden sparsamer weiter (`frischeLeinwand` in `src/main.js`, `?einfach=2` erzwingt diese Stufe); prüfen mit `node test/absturz.mjs`
 - Alle Geräte starten mit voller Grafik und höchstens rund 60 bis 90 Bildern je Sekunde; ist ein Gerät zu langsam, spart das Spiel von selbst. `?einfach=1` erzwingt die Sparstufe. Grafikspeicher messen: `node test/speicher.mjs`
 - Texturen nie direkt aus einer Leinwand (`CanvasTexture`) laden: Das hat in Chrome auf dem Galaxy S20 FE die Grafik abstürzen lassen. Stattdessen `getImageData` und `DataTexture` (`maleBoden` in `src/natur.js`)
+- Zoomen mit zwei Fingern oder Mausrad (`lupe` in `src/main.js`), prüfen mit `node test/zoom.mjs`
 - Stürzt ein Handy ab: `node test/spur.mjs IP` und auf dem Handy http://IP:8081 öffnen; findet den schuldigen Grafikbefehl. Mit `alle` am Ende prüft es kurz alle Kapitel

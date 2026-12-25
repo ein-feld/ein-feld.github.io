@@ -80,7 +80,8 @@ function leinwand() {
   const c = $('bild');
   c.addEventListener('webglcontextlost', e => { if (c !== $('bild')) return; e.preventDefault(); abstuerze++; if (performance.now() - letzter > 60000) versuche = 0; letzter = performance.now(); c.style.visibility = 'hidden'; clearTimeout(warten); warten = setTimeout(frischeLeinwand, 1500); });
   c.addEventListener('webglcontextrestored', () => { if (c !== $('bild')) return; clearTimeout(warten); sparsam(); });
-  c.addEventListener('pointerdown', e => { Klang.starte(); zieht = true; zeiger(e, true); });
+  c.addEventListener('pointerdown', fingerAuf); c.addEventListener('gesturestart', e => e.preventDefault());
+  c.addEventListener('wheel', e => { e.preventDefault(); zoomen(lupe.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY, e.clientX, e.clientY); }, { passive: false });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && renderer.getContext().isContextLost()) { clearTimeout(warten); warten = setTimeout(frischeLeinwand, 800); } });
 
@@ -89,8 +90,26 @@ let welt, andere = null, teilung = .5, B = 1, H = 1;
 const rahmen = { x: 0, y: 0, w: 1, h: 1, da: false };
 const ECKEN = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[a * LX * .97, -1.7, b * LZ * .97], [a * LX, 1.3, b * LZ]])).map(e => new THREE.Vector3(...e));
 
+// ---------- Zoomen mit zwei Fingern oder dem Mausrad ----------
+/** Lupe über dem fertigen Ausschnitt: ein Bildpunkt s liegt dann bei s * z + (x, y) */
+const lupe = { z: 1, x: 0, y: 0, zurueck: false, neu: false };
+/** z = neue Vergrößerung; der Punkt, der bisher bei (vx, vy) lag, kommt nach (nx, ny) */
+function zoomen(z, vx, vy, nx, ny) {
+  z = Math.min(4 - 1.5 * nah, Math.max(.6, z)); const k = z / lupe.z;
+  Object.assign(lupe, { x: nx - (vx - lupe.x) * k, y: ny - (vy - lupe.y) * k, z, zurueck: false, neu: true });
+}
+/** Hält die Insel im Blick: vergrößert füllt sie ihr Rechteck, verkleinert bleibt sie darin */
+function lupeHalten() {
+  const grenzen = (v, a, l) => { const p = a * (1 - lupe.z), q = (a + l) * (1 - lupe.z); return Math.min(Math.max(p, q), Math.max(Math.min(p, q), v)); };
+  lupe.x = grenzen(lupe.x, rahmen.x, rahmen.w); lupe.y = grenzen(lupe.y, rahmen.y, rahmen.h);
+}
+function ausschnitt(b, h, x, y, w, l, mitLupe) {
+  if (!mitLupe) { kamera.setViewOffset(b, h, x, y, w, l); return; }
+  lupeHalten(); kamera.setViewOffset(b, h, x - lupe.x / lupe.z / b * w, y - lupe.y / lupe.z / h * l, w / lupe.z, l / lupe.z);
+}
+
 /** Kamera so stellen, dass die Insel genau in das Rechteck r passt */
-function einpassen(r, b, h) {
+function einpassen(r, b, h, mitLupe = false) {
   const hoch = r.h > r.w * .95;
   const dir = new THREE.Vector3(hoch ? .3 : .75, hoch ? 1.1 : .95, 1).normalize();
   kamera.aspect = b / h; kamera.clearViewOffset();
@@ -102,10 +121,10 @@ function einpassen(r, b, h) {
   m = mess(hi);
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
   const ox = mx - (r.x + r.w / 2), oy = my - (r.y + r.h / 2), q = nah * nah * (3 - 2 * nah);
-  if (!q) { kamera.setViewOffset(b, h, ox, oy, b, h); return; }
+  if (!q) { ausschnitt(b, h, ox, oy, b, h, mitLupe); return; }
   const o = welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => f - k * (f - von + (m - f + von) * q);   // der Punkt wandert gerade in die Mitte, während das Bild wächst
     // Ausschnitt um den Schlachthof
-  kamera.setViewOffset(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k);
+  ausschnitt(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k, mitLupe);
 }
 function platz() {
   const kopf = $('kopf').getBoundingClientRect().bottom + 6, k = karte.innerHTML ? karte.getBoundingClientRect() : null;
@@ -138,7 +157,7 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
     liste.forEach(n => an('w-' + n, () => { leer(); dann(n); }));
   });
 }
-const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
+const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { if (n !== nahZiel) lupe.zurueck = true; nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
 const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel), milch: milch(spiel), schuhe: schuhe(spiel) }, FOLGE = Object.keys(KAPITEL);
 let kap, waermeZiel = 0;
 const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH, schuhe: SCHUHE };
@@ -147,7 +166,7 @@ function neu(vorschau = false) {
   runde++;
   for (const w of [welt, andere]) if (w) { szene.remove(w.g); w.g.traverse(o => { if (o.geometry !== undefined && !o.geometry.userData.geteilt) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
   andere = null; welt = kap.neu(vorschau); welt.klang = (n, ...a) => Klang[n]?.(...a); szene.add(welt.g);
-  jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0; nah = nahZiel = 0; rahmen.da = false;
+  jahr = 0; laeuft = false; erledigt = 0; teilung = .5; waermeZiel = U.waerme.value = 0; nah = nahZiel = 0; rahmen.da = false; Object.assign(lupe, { z: 1, x: 0, y: 0, zurueck: false });
   $('regler').hidden = $('schildL').hidden = $('schildR').hidden = $('werte').hidden = true;
 }
 function start() {
@@ -169,7 +188,7 @@ function werte() {
 // ---------- Ende ----------
 function ende() {
   phase = 'ende'; laeuft = false; Klang.ende();
-  andere = kap.gegenwelt(); andere.fertig(); szene.add(andere.g); $('werte').hidden = true; kap.amEnde?.(); teilung = kap.teilung ?? .5; zeige(endeKarte);
+  andere = kap.gegenwelt(); andere.fertig(); szene.add(andere.g); $('werte').hidden = true; kap.amEnde?.(); teilung = kap.teilung ?? .5; lupe.zurueck = true; zeige(endeKarte);
 }
 function endeKarte() {
   const [a, b] = kap.zeilen(), [na, nb] = kap.namen(), naechstes = FOLGE[(FOLGE.indexOf(kap.id) + 1) % FOLGE.length], td = z => `<td${z[2] ? ' class="rot"' : ''}>${z[1]}</td>`;
@@ -224,8 +243,25 @@ function zeiger(e, tippen) {
   else if (tippen && welt.huehner) { const t = strahl.intersectObjects(welt.huehner.filter(m => m.visible), false)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.gack(); } }
   else if (tippen && welt.sauen) { const t = strahl.intersectObjects(welt.sauen)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.grunz(); } }
 }
+const finger = new Map(); let tipp = null, zwei = false;   // zwei: bis alle Finger weg sind, wird nur gezoomt
+const tippeJetzt = () => { if (!tipp) return; clearTimeout(tipp.uhr); const e = tipp.e; tipp = null; zeiger(e, true); };
+function fingerAuf(e) {
+  Klang.starte(); if (e.isPrimary) { finger.clear(); zwei = false; }   // falls das Abheben eines Fingers verloren ging
+  finger.set(e.pointerId, [e.clientX, e.clientY]);
+  if (finger.size > 1) { if (tipp) clearTimeout(tipp.uhr); tipp = null; zieht = false; zwei = true; return; }
+  zieht = true; if (e.pointerType !== 'touch') { zeiger(e, true); return; }
+  tipp = { e, uhr: setTimeout(tippeJetzt, 140) };   // kurz warten: kommt ein zweiter Finger, war es kein Tippen
+}
+function fingerAb(e) { if (!finger.delete(e.pointerId)) return; if (e.type === 'pointerup') tippeJetzt(); else if (tipp) { clearTimeout(tipp.uhr); tipp = null; } if (!finger.size) zieht = zwei = false; }
 leinwand();
-addEventListener('pointermove', e => { if (zieht) zeiger(e, false); }); addEventListener('pointerup', () => zieht = false); addEventListener('pointercancel', () => zieht = false);
+addEventListener('pointermove', e => {
+  if (!finger.has(e.pointerId)) return;
+  if (!zwei) { if (tipp && Math.hypot(e.clientX - tipp.e.clientX, e.clientY - tipp.e.clientY) > 12) tippeJetzt(); if (zieht && !tipp) zeiger(e, false); return; }
+  const lage = () => { const [a, b] = [...finger.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))]; };
+  if (finger.size !== 2) { finger.set(e.pointerId, [e.clientX, e.clientY]); return; }
+  const v = lage(); finger.set(e.pointerId, [e.clientX, e.clientY]); const n = lage(); zoomen(lupe.z * n[2] / v[2], v[0], v[1], n[0], n[1]);
+});
+addEventListener('pointerup', fingerAb); addEventListener('pointercancel', fingerAb);
 const griff = $('griff'); let schiebt = false;
 griff.addEventListener('pointerdown', e => { schiebt = true; griff.setPointerCapture(e.pointerId); });
 griff.addEventListener('pointermove', e => { if (schiebt) teilung = Math.min(1, Math.max(0, (e.clientX - rahmen.x) / rahmen.w)); });
@@ -257,7 +293,8 @@ function takt(jetzt) {
   let anders = w === 1; for (const k of ['x', 'y', 'w', 'h']) { const d = z[k] - rahmen[k]; if (Math.abs(d) > .3) anders = true; rahmen[k] += d * w; }
   if (nah > 0 && (welt.blick > 0 || welt.naeher > .001 || welt.ablauf)) anders = true;   // die Kamera folgt dem Wagen zur Metzgerei
   if (nah !== nahZiel) { nah = nahZiel > nah ? Math.min(nahZiel, nah + dt / 1.2) : Math.max(nahZiel, nah - dt / 1.2); anders = true; }
-  if (anders) einpassen(rahmen, B, H);
+  if (lupe.zurueck) { const q = Math.exp(-dt * 5), z = Math.abs(lupe.z - 1) < .004 ? 1 : 1 + (lupe.z - 1) * q; Object.assign(lupe, { z, x: z === 1 ? 0 : lupe.x * q, y: z === 1 ? 0 : lupe.y * q, zurueck: z !== 1 }); anders = true; }
+  if (anders || lupe.neu) { lupe.neu = false; einpassen(rahmen, B, H, true); }
   if (andere) {
     const g = grenze(); Object.assign($('regler').style, { left: g + 'px', top: rahmen.y + 'px', height: rahmen.h + 'px' }); griff.setAttribute('aria-valuenow', Math.round(teilung * 100));
     $('schildL').style.cssText = `left:${rahmen.x + 4}px;top:${rahmen.y + 4}px`; $('schildR').style.cssText = `right:${B - rahmen.x - rahmen.w + 4}px;top:${rahmen.y + rahmen.h - 36}px`;
@@ -265,4 +302,4 @@ function takt(jetzt) {
   if (!renderer.getContext().isContextLost()) male();
 }
 groesse(); start(); requestAnimationFrame(takt);
-window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe, abstuerze }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.tippziel ?? welt.eier ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, o.y ? o.y + .15 : 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
+window.__feld = { get stand() { return { phase, jahr, fluss: welt.fluss, ...kap.stand, ...kunst.zahlen, stufe: kunst.stufe, abstuerze, zoom: lupe.z, felder: welt.kacheln?.slice(0, 10).map(k => k.art).join() }; }, teilbild, bild: i => { const v = kamera, o = (welt.plaetze ?? welt.tippziel ?? welt.eier ?? welt.kacheln)[i], p = new THREE.Vector3(o.x, o.y ? o.y + .15 : 0, o.z).project(v); return [(p.x + 1) / 2 * B, (1 - p.y) / 2 * H]; } };
