@@ -14,6 +14,8 @@ export const jahr = () => ton(880, 0, .12, 'sine', .035);
 export const baum = () => ton(180, 0, .2, 'triangle', .1, 70);
 export const grunz = () => { ton(120, 0, .12, 'sawtooth', .07, 85); ton(135, .15, .16, 'sawtooth', .07, 80); };
 export const tor = () => { ton(150, 0, .3, 'square', .045, 62); ton(70, .05, .45, 'triangle', .13, 38); };
+/** Ladenglocke der Metzgerei */
+export const glocke = () => { ton(1568, 0, .5, 'sine', .06); ton(1245, .16, .7, 'sine', .055); };
 export const wasser = () => { ton(300, 0, .12, 'sine', .12, 620); ton(420, .1, .14, 'sine', .1, 880); };
 export function regen(d = 4) {
   if (!ctx || aus) return;

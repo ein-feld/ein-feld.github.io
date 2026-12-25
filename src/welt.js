@@ -151,15 +151,39 @@ export class Welt {
     this.trans = netz([teil(K, 0x59656b, 0, .3, .36, 0, .34, .36, .24), teil(K, 0x2c3b44, 0, .38, .485, 0, .28, .14, .01), teil(K, 0x7d878a, 0, .17, -.1, 0, .38, .08, .66), teil(K, 0x7d878a, 0, .57, -.1, 0, .38, .05, .66), ...[.3, .43].map(y => teil(K, 0x7d878a, 0, y, -.1, 0, .385, .035, .66)), ...[-.41, -.1, .21].map(z => teil(K, 0x7d878a, 0, .37, z, 0, .385, .4, .04)), ...[[-.16, .3], [.16, .3], [-.16, -.28], [.16, -.28]].map(([x, z]) => teil(K, F.dunkel, x, .09, z, 0, .08, .17, .17))]);
     this.ladung = netz([-.27, .04].map(z => teil(KU, F.rosa, 0, .34, z, 0, .3, .26, .28))); this.trans.add(this.ladung); this.g.add(this.trans);
     const sg = this.sgeo ?? schweinGeo(); this.zug = [0, 1, 2].map(() => { const m = new THREE.Mesh(sg, mat); m.castShadow = true; m.visible = false; this.g.add(m); return m; });
-    this.fahrt = null; this.touren = 0;
+    this.fahrt = null; this.touren = 0; this._metzgerei(b);
   }
-  /** dann: läuft einmal, wenn das Tor nach der ersten Fahrt zu ist */
+  /** Metzgerei im ersten Haus links; ein weißer Wagen bringt das Fleisch dorthin und zieht eine Tropfspur hinter sich her */
+  _metzgerei(b) {
+    const rot = 0xb23a34, r = zufall(812);
+    this.metzger = netz([...Array.from({ length: 8 }, (_, i) => [teil(K, i % 2 ? F.weiss : rot, 3.9, .66, 2.88 + i * .12, 0, .2, .04, .12), teil(K, i % 2 ? F.weiss : rot, 4.04, .61, 2.88 + i * .12, 0, .12, .08, .12)]).flat(),
+      teil(K, F.dunkel, 4.0, 1.24, 3.3, 0, .5, .04, .04), teil(K, rot, 4.05, 1.0, 3.3, 0, .5, .44, .04), teil(K, F.weiss, 4.05, 1.0, 3.325, 0, .43, .37, .02),
+      teil(KU, F.rosa, 4.05, .99, 3.345, 0, .25, .23, .05), teil(KU, F.rosa2, 4.05, .96, 3.375, 0, .11, .08, .04), ...[-.08, .08].map(x => teil(KE, F.rosa2, 4.05 + x, 1.11, 3.35, 0, .08, .1, .04)), ...[-.05, .05].map(x => teil(K, F.dunkel, 4.05 + x, 1.03, 3.375, 0, .022, .028, .02)),
+      teil(K, F.weiss, 4.15, .24, 3.62, 0, .3, .04, .56), ...[[-.11, -.24], [.11, -.24], [-.11, .24], [.11, .24]].map(([x, z]) => teil(K, F.metall, 4.15 + x, .12, 3.62 + z, 0, .03, .24, .03))]);
+    this.auslage = netz([-.18, 0, .18].flatMap(z => [teil(KU, 0xa8323a, 4.13, .31, 3.62 + z, 0, .2, .13, .14), teil(KU, 0xe9b0a6, 4.19, .315, 3.62 + z, 0, .1, .11, .12), teil(Z, F.weiss, 4.02, .31, 3.62 + z, 0, .07, .035, .035)]));   // drei Tiere, drei Stücke
+    this.kuehl = netz([teil(K, F.weiss, 0, .28, .34, 0, .34, .32, .24), teil(K, 0x2c3b44, 0, .35, .465, 0, .28, .13, .01), teil(K, 0xf4f6f4, 0, .38, -.1, 0, .4, .5, .62), teil(K, rot, 0, .36, -.1, 0, .41, .07, .625), ...[[-.16, .3], [.16, .3], [-.16, -.28], [.16, -.28]].map(([x, z]) => teil(K, F.dunkel, x, .09, z, 0, .08, .17, .17))]);
+    const WEG = [[3.7, -6.5], [4.05, -6.12], [4.5, -5.75], [4.5, 2.6], [4.32, 3.02], [3.92, 3.2]], tropfen = []; this.spurZ = [];
+    WEG.slice(1).forEach(([x1, z1], i) => { const [x0, z0] = WEG[i], l = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), n = Math.round(l / .17);
+      for (let k = 0; k < n; k++) { const f = (k + r() * .7) / n, x = x0 + (x1 - x0) * f + (r() - .5) * .09, z = z0 + (z1 - z0) * f, lang = r() < .55, w = lang ? .04 + r() * .025 : .045 + r() * .06;
+        tropfen.push(teil(Z, b, x, (z < -6.12 ? .056 : .026) + k % 9 * .0006, z, ry, w, .006, lang ? .16 + r() * .16 : w * 1.2)); this.spurZ.push([i < 2 ? 0 : i === 2 ? 1 : 2, z]); } });
+    this.spur = netz(tropfen); this.spur.castShadow = false; this.spurE = this.spur.geometry.attributes.position.count / tropfen.length; this.blick = 0;
+    this.metzgerei = [this.metzger, this.auslage, this.kuehl, this.spur]; this.metzgerei.forEach(m => { m.visible = false; this.g.add(m); });
+  }
+  _metzgereiSchritt(t, weich) {
+    const war = this.touren > 0, z = -7.95 + 10.1 * weich(7.6, 11.2) - 10.1 * weich(13.6, 16.2), N = this.spurZ;
+    this.metzger.visible = true; this.auslage.visible = war || t > 11.9; this.blick = weich(8, 11.2);
+    this.kuehl.visible = !(war && this.wagenV > 1); this.kuehl.position.set(4.5, .04, z); this.kuehl.rotation.y = Math.PI * (weich(13, 13.5) + weich(16.3, 16.8));
+    const tor = N.filter(p => !p[0]).length, tuer = N.filter(p => p[0] === 2).length, da = war ? N.length : Math.floor(tor * weich(6.3, 7.6)) + (t > 7.6 ? N.filter(p => p[0] === 1 && (t > 11.2 || p[1] < z - .35)).length : 0) + Math.floor(tuer * weich(11.2, 11.9));
+    this.spur.visible = da > 0; this.spur.geometry.setDrawRange(0, da * this.spurE);
+  }
+  /** dann: läuft einmal, wenn das Fleisch der ersten Fahrt in der Metzgerei liegt */
   abholen(dann) { if (this.sh) this.fahrt ??= 0; this.torZu = dann; }
   _schlachtSchritt(dt) {
-    const gr = this.sh.userData.gr ?? 1, da = gr > .02; this.hain.visible = !da; this.trans.visible = da; if (!da) { this.zug.forEach(m => m.visible = false); return; }
-    const vor = this.fahrt ?? 0, D = 11.5; if (this.fahrt != null) this.fahrt += dt; const t = this.fahrt ?? 0, n = Math.min(3, this.sauen.filter(m => m.userData.ziel !== 0).length), weich = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const gr = this.sh.userData.gr ?? 1, da = gr > .02; this.hain.visible = !da; this.trans.visible = da; if (!da) { [...this.zug, ...this.metzgerei].forEach(m => m.visible = false); return; }
+    const vor = this.fahrt ?? 0, D = 17; if (this.fahrt != null) this.fahrt += dt; const t = this.fahrt ?? 0, n = Math.min(3, this.sauen.filter(m => m.userData.ziel !== 0).length), weich = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
     if (t >= D) { this.fahrt = 0; this.touren++; }
-    const kommt = s => vor < s && t >= s && this.touren < 2; if (kommt(.3) || kommt(3.7)) this.klang?.('grunz'); if (kommt(6)) this.klang?.('tor'); if (vor < 8.4 && t >= 8.4) { this.torZu?.(); this.torZu = null; }   // danach ist es still
+    const kommt = s => vor < s && t >= s && this.touren < 2; if (kommt(.3) || kommt(3.7)) this.klang?.('grunz'); if (kommt(6)) this.klang?.('tor'); if (kommt(11.6)) this.klang?.('glocke'); if (vor < 13.4 && t >= 13.4) { this.torZu?.(); this.torZu = null; }
+    this._metzgereiSchritt(t, weich);
     this.trans.position.set(5.02, .04, -1.5 - 4.75 * weich(1.7, 3.3) + 4.75 * weich(7.6, 9.6)); this.trans.rotation.y = Math.PI * (1 - weich(7, 7.5) + weich(9.8, 10.3)); this.ladung.visible = t > 1.4 && t < 3.9;
     const offen = weich(3.2, 3.7) - weich(5.6, 6); this.tor.scale.y = 1 - .86 * offen;
     this.zug.forEach((m, i) => {
@@ -300,7 +324,7 @@ export class Welt {
     }
     if (this.plaetze) this._platzSchritt(dt, z);
     this.wagen.visible = this.wagenV > 0;
-    if (this.wagenV) { const p = (z * this.wagenV) % (LZ * 2 + 5); const zz = -LZ + p; this.wagen.visible = p < LZ + .4 && !(this.sh?.visible && this.wagenV === 1 && zz < -7); this.wagen.position.set(4.62, .04, zz); }
+    if (this.wagenV) { const p = (z * this.wagenV) % (LZ * 2 + 5); const zz = -LZ + p; this.wagen.visible = p < LZ + .4 && !(this.sh?.visible && (this.wagenV === 1 || zz < -7)); this.wagen.position.set(4.62, .04, zz); }
   }
 }
 const PFUETZE = new THREE.CircleGeometry(.5, 20).rotateX(-Math.PI / 2).scale(1.45, 1, .8), PFUETZENMAT = new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: .15, transparent: true, opacity: .75 }); PFUETZE.userData.geteilt = true;

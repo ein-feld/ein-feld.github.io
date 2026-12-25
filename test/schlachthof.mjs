@@ -4,7 +4,7 @@ const br = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11'
 await Promise.all([[390, 844]].map(async ([w, h]) => {
   const s = await (await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'de-DE' })).newPage(); s.on('pageerror', e => console.log('FEHLER', e.message));
   await s.goto(url); await s.click('#los'); await s.click('#alle'); await s.click('#w-schwein'); await s.waitForSelector('#abholen'); await s.screenshot({ path: `test/bilder/sh-${w}-0.png` }); await s.click('#abholen');
-  const t0 = Date.now(); for (const t of [900, 2500, 4600, 6900, 8300]) { await s.waitForTimeout(Math.max(0, t - (Date.now() - t0))); await s.screenshot({ path: `test/bilder/sh-${w}-${t}.png` }); }
+  const t0 = Date.now(); for (const t of [900, 4600, 7500, 9600, 13100]) { await s.waitForTimeout(Math.max(0, t - (Date.now() - t0))); await s.screenshot({ path: `test/bilder/sh-${w}-${t}.png` }); }
   await s.waitForSelector('#w-roden'); await s.waitForTimeout(1500); await s.screenshot({ path: `test/bilder/sh-${w}-frage.png` }); console.log(w, 'Frage nach', Date.now() - t0, 'ms');
 }));
 await br.close();

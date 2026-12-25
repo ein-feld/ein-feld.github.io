@@ -23,7 +23,7 @@ async function spiele([g, art, e1, e2], nr) {
   } else await s.click('#alle');
   await s.waitForSelector('#w-' + art); await bild('2ernte'); await passt('ernte'); await s.click('#w-' + art);
   if (art === 'schwein') { await s.waitForSelector('#abholen'); await bild('2abholen', 300); await passt('abholen'); await s.click('#abholen'); }
-  await s.waitForSelector('#w-' + e1); await bild('3erstes'); await passt('erstes'); await s.click('#w-' + e1);
+  await s.waitForSelector('#w-' + e1, { timeout: 60000 }); await bild('3erstes'); await passt('erstes'); await s.click('#w-' + e1);
   await s.waitForSelector('#w-' + e2); await bild('4zweites', 6500); await passt('zweites'); await s.click('#w-' + e2);
   await s.waitForSelector('#teilen', { timeout: 20000 }); await bild('5ende', 5500); await passt('ende');
   const st = await s.evaluate(() => window.__feld.stand), b = Z.bilanz({ art, e1, e2 }); pruefe(Math.abs(st.co2 - b.co2) < 1, n + ' CO2'); pruefe(Math.abs(st.tiere - b.schweine) < 1, n + ' Schweine ' + st.tiere + ' statt ' + b.schweine); pruefe(Math.abs(st.fluss - b.fluss) < 5, n + ' Fluss ' + st.fluss);

@@ -46,7 +46,7 @@ function einpassen(r, b, h) {
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
   const ox = mx - (r.x + r.w / 2), oy = my - (r.y + r.h / 2), q = nah * nah * (3 - 2 * nah);
   if (!q) { kamera.setViewOffset(b, h, ox, oy, b, h); return; }
-  const p = NAHPUNKT.clone().project(kamera), k = 1 / (1 + q * (hoch ? 1.5 : .9)), mitte = (von, f, m) => von + (f - m * k - von) * q;   // Ausschnitt um den Schlachthof
+  const p = NAHPUNKT.clone().setZ(NAHPUNKT.z + 4.6 * (welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (hoch ? 1.5 : .9)), mitte = (von, f, m) => von + (f - m * k - von) * q;   // Ausschnitt um den Schlachthof
   kamera.setViewOffset(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k);
 }
 function platz() {
@@ -198,6 +198,7 @@ function takt(jetzt) {
   welt.schritt(dt); andere?.schritt(dt);
   const z = platz(), w = rahmen.da ? 1 - Math.exp(-dt * 7) : 1; rahmen.da = true;
   let anders = w === 1; for (const k of ['x', 'y', 'w', 'h']) { const d = z[k] - rahmen[k]; if (Math.abs(d) > .3) anders = true; rahmen[k] += d * w; }
+  if (nah > 0 && welt.blick > 0) anders = true;   // die Kamera folgt dem Wagen zur Metzgerei
   if (nah !== nahZiel) { nah = nahZiel > nah ? Math.min(nahZiel, nah + dt / 1.2) : Math.max(nahZiel, nah - dt / 1.2); anders = true; }
   if (anders) einpassen(rahmen, B, H);
   if (andere) {

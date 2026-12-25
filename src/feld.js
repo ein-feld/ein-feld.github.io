@@ -15,7 +15,7 @@ export function feld(s) {
   function ernte() {
     s.wahl('ernte', 'ernteText', ['tofu', 'schwein'], n => { weg.art = n; bau(s.welt, weg, 0); s.werteAn(); s.spaeter(n === 'schwein' ? abholen : erstes, 2.2); }, { zwei: true });
   }
-  /** Der Lastwagen kommt; danach bleibt das Bild frei, bis das Tor zu ist */
+  /** Der Lastwagen kommt; danach bleibt das Bild frei, bis das Fleisch in der Metzgerei liegt */
   function abholen() {
     s.zeige(() => { s.karte(`<h2>${T().abholen}</h2><p>${T().abholenText}</p><button class="haupt" id="abholen">${T().weiter}</button>`); s.an('abholen', () => { s.leer(); s.nah(1); s.welt.abholen(() => { s.nah(0); s.spaeter(erstes, 1); }); }); });
   }
