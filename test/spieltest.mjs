@@ -6,36 +6,57 @@ import * as Z from '../src/zahlen.js';
 await mkdir('test/bilder', { recursive: true });
 const url = 'file:///' + process.cwd().replaceAll('\\', '/') + '/ein-feld.html?schnell';
 let fehler = 0; const pruefe = (ok, was) => { if (!ok) { fehler++; console.log('FEHLER', was); } };
-pruefe(Math.abs(Z.hektar(0) - 4.0) < .05 && Math.abs(Z.hektar(1) - 19.6) < .05, 'Hektar'); pruefe(Z.satt(1) === 51 && Z.satt(0) === 249, 'versorgt'); pruefe(Z.hektar(2 / 7) < 10, 'fünf von sieben Tagen passt auf zehn Felder');
-console.log('Tofu', Z.bilanz({ art: 'tofu', e2: 'hacken' }), 'Schwein', Z.bilanz({ art: 'schwein', e1: 'roden', e2: 'alles' }), 'wenig', Z.bilanz({ art: 'schwein', e1: 'weniger', e2: 'lager' }), 'Wasser', Z.SCHWEIN.eutro / Z.TOFU.eutro);
+{ const M = n => [...Array(7)].map((_, i) => i < n[0] ? 'schwein' : i < n[0] + n[1] ? 'rind' : 'tofu'), f = Array(20).fill('futter'), nah = (x, y, d, w) => pruefe(Math.abs(x - y) < d, `${w}: ${x}`);
+  nah(Z.bedarf(M([0, 0])).bohnen, 4.0, .05, 'Tofu ha'); nah(Z.bedarf(M([7, 0])).futter, 19.6, .05, 'Schwein ha'); nah(Z.bedarf(M([0, 7])).futter, 40, .1, 'Rind ha'); pruefe(Z.felderFuer(Z.bedarf(M([0, 0])).bohnen) === 4, 'vier Felder reichen mit Tofu'); pruefe(Z.fehlend(M([7, 0]), f) === 0, 'zwanzig Felder reichen für Schwein');
+  const x = Z.feldJahr(Z.feldStart(), M([0, 7]), f, 1); nah(x.rind, 18250 * .50658 / 320, .1, 'Rinder im Jahr'); nah(x.co2, 307.9, .2, 'Rind CO2'); nah(x.kauf, 20, .1, 'zugekauft'); nah(Z.feldJahr(Z.feldStart(), M([7, 0]), f, 10).schwein, 1177, 2, 'Schweine in zehn Jahren'); }
 /** Kein Bild darf zu großen Teilen schwarz sein (kaputtes Licht fällt sonst nicht auf) */
 const hell = async (s, png, was) => { const k = await s.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 80; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 60, 80); const a = x.getImageData(0, 0, 60, 80).data; let n = 0; for (let j = 0; j < a.length; j += 4) if (a[j] + a[j + 1] + a[j + 2] < 12) n++; return n / 4800; }, png.toString('base64')); pruefe(k < .1, `${was}: ${Math.round(k * 100)} % schwarz`); };
 const br = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const G = { hoch: [390, 844, 'de-DE', true], klein: [360, 640, 'en-GB', true], breit: [1440, 860, 'de-DE', false], quer: [844, 390, 'de-DE', true] };
-const wege = [['hoch', 'schwein', 'roden', 'alles'], ['hoch', 'tofu', 'wald', 'hacken'], ['klein', 'schwein', 'weniger', 'lager'], ['breit', 'tofu', 'verkaufen', 'spritzen'], ['quer', 'schwein', 'import', 'lager']];
-async function spiele([g, art, e1, e2], nr) {
-  const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `${nr}-${g}-${art}-${e1}`;
-  s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log(n, m.type(), m.text().slice(0, 200)); });
-  const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
-  const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
-  await s.goto(url); await bild('0start', 1200); await passt('start'); await s.click('#los'); await s.waitForTimeout(1000);
-  if (nr === 0) { // mit dem Zeiger über die Felder streichen
-    for (let r = 0; r < 4; r++) for (let i = r * 3; i < Math.min(10, r * 3 + 3); i++) { const [x, y] = await s.evaluate(i => window.__feld.bild(i), i); await s.mouse.move(x, y); await s.mouse.down(); await s.mouse.up(); }
-    await bild('1saat', 60);
-  } else await s.click('#alle');
-  await s.waitForSelector('#w-' + art); await bild('2ernte'); await passt('ernte'); await s.click('#w-' + art);
-  if (art === 'schwein') { await s.waitForSelector('#abholen'); await bild('2abholen', 300); await passt('abholen'); await s.click('#abholen'); await bild('2tor', 3500); await s.waitForSelector('#still', { timeout: 60000 }); await bild('2still'); await passt('still'); await s.click('#still'); await bild('2wagen', 3500); }
-  await s.waitForSelector('#w-' + e1, { timeout: 60000 }); await bild('3erstes'); await passt('erstes'); await s.click('#w-' + e1);
-  await s.waitForSelector('#w-' + e2); await bild('4zweites', 6500); await passt('zweites'); await s.click('#w-' + e2);
-  await s.waitForSelector('#teilen', { timeout: 20000 }); await bild('5ende', 5500); await passt('ende');
-  const st = await s.evaluate(() => window.__feld.stand), b = Z.bilanz({ art, e1, e2 }); pruefe(Math.abs(st.co2 - b.co2) < 1, n + ' CO2'); pruefe(Math.abs(st.tiere - b.schweine) < 1, n + ' Schweine ' + st.tiere + ' statt ' + b.schweine); pruefe(Math.abs(st.fluss - b.fluss) < 5, n + ' Fluss ' + st.fluss);
-  const zeit = await s.evaluate(() => new Promise(r => { let i = 0, t = performance.now(); const f = () => ++i < 60 ? requestAnimationFrame(f) : r((performance.now() - t) / 60); f(); }));
-  console.log(n, 'ms je Bild', zeit.toFixed(1), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
+// Kapitel 1: [Format, Tage mit Schwein, Tage mit Rind, wenn es nicht reicht, Unkraut, Gülle, ab wann zum Ergebnis springen, freie Felder zu Wald]
+const wege = [['hoch', 4, 1, 'roden', 'hacken', 'lager', 0], ['hoch', 0, 0, null, 'hacken', null, 0, true], ['klein', 2, 0, 'kaufen', 'spritzen', 'weg', 0], ['breit', 0, 7, 'kaufen', 'spritzen', 'alles', 5], ['quer', 7, 0, 'roden', 'spritzen', 'alles', 4], ['klein', 0, 1, 'aendern', 'hacken', null, 3, true]];
+async function spiele([g, schwein, rind, mangel, unkraut, guelle, sprung, walden], nr) {
+  const [w, h, locale, hasTouch] = G[g], k = await br.newContext({ viewport: { width: w, height: h }, locale, hasTouch, deviceScaleFactor: 1.5 }), s = await k.newPage(), n = `${nr}-${g}-s${schwein}r${rind}`;
+  s.setDefaultTimeout(40000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); }); s.on('console', m => { if (m.type() === 'error') { fehler++; console.log('FEHLER', n, m.text().slice(0, 300)); } });
+  const da = new Set(), bild = (b, warte = 500) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b)), stand = () => s.evaluate(() => window.__feld.stand), ort = i => s.evaluate(i => window.__feld.bild(i), i);
+  const passt = async wo => { pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
+    if (g !== 'quer' && wo !== 'ende') pruefe(await s.evaluate(() => { const k = document.getElementById('karte'); return k.scrollHeight <= k.clientHeight + 2; }), `${n} ${wo}: Karte abgeschnitten`); };
+  const zeig = async b => { if (da.has(b)) return; da.add(b); await bild(b); await passt(b); };
+  await s.goto(url); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#start');
+  let x = Z.feldStart(), alt = await stand(), klicks = 0, sprang = false; const soll = [...Array(7)].map((_, i) => i < schwein ? 'schwein' : i < schwein + rind ? 'rind' : 'tofu');
+  const klick = async id => { klicks++; await s.click(id); }, nach = async jahr => { alt = { ...await stand(), jahr }; };
+  for (let runde = 0; runde < 90; runde++) {
+    await s.waitForSelector('#start,#abholen,#still,#noch,#w-alles,#teilen'); const id = await s.evaluate(() => ['start', 'abholen', 'still', 'noch', 'w-alles', 'teilen'].find(i => document.getElementById(i))), st = await stand();
+    if (st.jahr > alt.jahr + 1e-9) x = Z.feldJahr(x, alt.menue, alt.plan, st.jahr - alt.jahr);
+    if (id === 'teilen') break;
+    if (id === 'start') {
+      if (st.jahr < .01) {
+        await zeig('1plan'); for (let i = 0; i < 7; i++) for (let d = 0; d < 3 && (await stand()).menue[i] !== soll[i]; d++) await klick('#tag' + i);
+        if (nr === 0) { // über die Felder streichen; der Finger rutscht am Ende in den Wald, der muss stehen bleiben
+          await klick('#p-futter'); await s.mouse.move(...await ort(0)); await s.mouse.down(); for (const i of [1, 2, 5, 4, 3, 6, 7, 8, 9, 10, 13]) await s.mouse.move(...await ort(i), { steps: 5 }); await s.mouse.up(); const p = (await stand()).plan;
+          pruefe(p.slice(0, 10).every(t => t === 'futter'), n + ' gestrichen: ' + p); pruefe(p.slice(10).every(t => t === 'wald'), n + ' Wald aus Versehen gerodet'); await s.mouse.click(...await ort(13)); pruefe((await stand()).plan[13] === 'futter', n + ' Wald gezielt roden'); await klick('#p-wald'); await s.mouse.click(...await ort(13)); pruefe((await stand()).plan[13] === 'wald', n + ' wieder Wald'); await klick('#p-bohnen'); await s.mouse.click(...await ort(0)); await s.mouse.click(...await ort(1));
+        } else await klick('#alle');
+        if (walden) { await klick('#p-wald'); const p = (await stand()).plan; for (let i = 0; i < 10; i++) if (p[i] === 'leer') { const [a, b] = await ort(i); await s.mouse.click(a, b); klicks++; } pruefe(!(await stand()).plan.includes('leer'), n + ' alle Felder bepflanzt'); await klick('#p-bluete'); const l = (await stand()).plan.indexOf('wald'); await s.mouse.click(...await ort(l)); pruefe((await stand()).plan[l] === 'bluete', n + ' Blühwiese'); }
+        await zeig('2gemalt');
+      } else await zeig('6plan');
+      if (sprung && st.jahr >= sprung - .01) { sprang = true; await klick('#spring'); } else { await klick('#start'); await s.waitForTimeout(60);
+        if (await s.$('#w-aendern')) { await zeig('3mangel'); pruefe(mangel, n + ' unerwartet zu wenig'); if (mangel === 'aendern') { await klick('#w-aendern'); await s.waitForSelector('#start'); for (let i = 0; i < 7; i++) for (let d = 0; d < 3 && (await stand()).menue[i] !== 'tofu'; d++) await klick('#tag' + i); await klick('#alle'); await klick('#start'); } else await klick('#w-' + mangel); } }
+    } else if (id === 'noch') { const a = await s.innerText('#alle'), spr = /spritzen|Spray/.test(a); await zeig(spr ? '4unkraut' : /ernten|Harvest/.test(a) ? '5ernte' : '5giessen'); const o = (await stand()).offen;
+      if (nr < 2 && (!spr || unkraut === 'hacken')) { for (const i of o) { if (!(await stand()).offen.includes(i)) continue; klicks++; await s.mouse.click(...await ort(i)); } await s.waitForTimeout(80); if ((await stand()).offen.length) { pruefe(false, `${n} ${a}: nicht getroffen ${(await stand()).offen}`); await s.click('#alle'); } }
+      else if (spr && unkraut === 'hacken') for (const i of o) { klicks++; await s.mouse.click(...await ort(i)); } else await klick('#alle');
+      if (spr) pruefe(((await stand()).gift === 1) === (unkraut === 'spritzen'), n + ' Gift');
+    } else if (id === 'w-alles') { await zeig('7guelle'); pruefe(guelle, n + ' unerwartet Gülle'); await klick('#w-' + (guelle ?? 'alles')); }
+    else { await zeig(id === 'still' ? '4still' : '4holen' + st.jahr); await klick('#' + id); }
+    await s.waitForFunction(i => !document.getElementById(i), id === 'start' ? 'start' : id).catch(() => {}); await nach(st.jahr);
+  }
+  await bild('8ende', 1500); await passt('ende'); const st = await stand(); for (const f of ['co2', 'schwein', 'rind', 'ha', 'kauf']) pruefe(Math.abs(st.x[f] - x[f]) < .5 + x[f] * .01, `${n} ${f} ${st.x[f]} statt ${x[f]}`);
+  pruefe((Z.fleischTage(st.menue) <= 2) === (Z.fleischTage(st.gegen.menue) > 2), n + ' Gegenwelt'); pruefe(!guelle || !sprung || st.x.schwein + st.x.rind > 0, n + ' Tiere'); pruefe(sprang === !!sprung, n + ' Springen'); if (guelle === 'lager') pruefe(st.lager, n + ' Lager');
+  console.log(n, 'Entscheidungen und Klicks', klicks, 'CO2', Math.round(st.x.co2), 'gegen', Math.round(st.gx.co2), 'Tiere', Math.round(st.x.schwein), Math.round(st.x.rind), 'Fluss', st.flussZiel, 'Karten', [...da].join(' '), st.aufrufe, 'Aufrufe', st.dreiecke, 'Dreiecke');
   const g1 = await s.locator('#griff').boundingBox(); await s.mouse.move(g1.x + 24, g1.y + 24); await s.mouse.down(); await s.mouse.move(g1.x - 80, g1.y + 24, { steps: 4 }); await s.mouse.up(); await s.waitForTimeout(200);
   pruefe((await s.locator('#griff').boundingBox()).x < g1.x - 50, n + ' Regler bewegt sich nicht');
-  await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); document.querySelector('details').open = true; }); await bild('6unten', 300);
+  await s.evaluate(() => { document.getElementById('mahl').scrollIntoView(); document.querySelector('#karte details').open = true; }); await bild('9unten', 300);
   if (nr < 2) writeFileSync(`test/bilder/${n}-teilen.png`, Buffer.from((await s.evaluate(() => window.__feld.teilbild().toDataURL())).split(',')[1], 'base64'));
-  await s.click('#sprache'); await passt('andere Sprache'); await s.click('#nochmal'); await s.waitForSelector('#alle'); pruefe((await s.evaluate(() => window.__feld.stand)).jahr === 0, n + ' Neustart'); await k.close();
+  await s.click('#sprache'); await passt('ende'); await s.click('#nochmal'); await s.waitForSelector('#start'); const neu = await stand(); pruefe(neu.jahr === 0 && neu.plan.slice(0, 10).every(t => t === 'leer'), n + ' Neustart'); await k.close();
 }
 // Kapitel 2: [Format, Schweine, erste, zweite, dritte Entscheidung (oder null), erwartete Schweine am Ende]
 const fluesse = [['hoch', 400, 'trotzdem', 'rand', 'filter', 400], ['hoch', 0, 'ablehnen', 'streifen', null, 0], ['klein', 600, 'trotzdem', 'streifen', 'runter', 170], ['breit', 100, 'annehmen', 'rand', null, 100], ['quer', 300, 'weg', 'streifen', null, 300], ['klein', 500, 'abgeben', 'rand', null, 170]];
@@ -44,7 +65,7 @@ async function fluss([g, tiere, e1, e2, e3, amEnde], nr) {
   s.setDefaultTimeout(20000); s.on('pageerror', e => { fehler++; console.log('FEHLER', n, e.message); });
   const bild = (b, warte = 900) => s.waitForTimeout(warte).then(() => s.screenshot({ path: `test/bilder/${n}-${b}.png` })).then(p => hell(s, p, n + ' ' + b));
   const passt = async wo => pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
-  if (nr === 0) { await s.goto(url); await s.waitForTimeout(600); await s.click('nav a[href="#fluss"]'); } else await s.goto(url + '#fluss');
+  if (nr === 0) { await s.goto(url); await s.waitForTimeout(600); await s.click('.mehr summary'); await s.click('nav a[href="#fluss"]'); } else await s.goto(url + '#fluss');
   await bild('0start', 1000); await passt('start'); await s.click('#los');
   for (let i = 0; i < 4; i++) { await s.click('#pumpe'); if (i === 2) await bild('1pumpen', 250); }
   await s.waitForSelector('#tiere'); await s.locator('#tiere').fill('600'); await s.waitForTimeout(300); await s.locator('#tiere').fill('0'); await s.waitForTimeout(60); await s.locator('#tiere').fill(String(tiere)); await bild('2stall', 1500); await passt('stall'); await s.click('#nehmen');

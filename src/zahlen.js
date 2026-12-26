@@ -174,3 +174,31 @@ export function kragenJahr(x, w, dj) {
 }
 export const kragenVerlauf = w => kragenJahr(kragenJahr(kragenStart(), { a: w.a }, KRAGEN_ZEIT), w, 10 - KRAGEN_ZEIT);
 export const gegenKragen = w => mitPelz(w) ? { a: 'ohne', b: 'liegen' } : { a: 'pelz', b: 'lassen' };
+
+// ---------- Ein Feld, zehn Jahre ----------
+// Der Speiseplan hat sieben Tage. Rind: Milchviehherden (21,9 m² je 100 g Eiweiß), denn reine Fleischrinder bräuchten mit 163,6 m² noch viel mehr Land.
+// Rind: 33,3 kg CO₂ je kg Fleisch (Our World in Data); 0,9 Mio. t aus 2,8 Mio. Rindern (Destatis 2025) sind rund 320 kg je Tier.
+export const KACHELN = 20, RIND_GEWICHT = 320, RIND_KG = RIND.co2 / 33.3;
+const GERICHTE = { tofu: TOFU, schwein: SCHWEIN, rind: RIND }, tage = (m, g) => m.filter(x => x === g).length;
+export const fleischTage = m => tage(m, 'schwein') + tage(m, 'rind');
+/** Hektar, die dieser Speiseplan im Jahr braucht */
+export const bedarf = m => { const ha = g => tage(m, g) / 7 * portionen * GERICHTE[g].m2 / 1e4; return { bohnen: ha('tofu'), futter: ha('schwein') + ha('rind') }; };
+/** ganze Felder; ein Zehntel Feld zu wenig zählt nicht als Lücke */
+export const felderFuer = ha => Math.max(0, Math.ceil(ha - .1));
+export const zaehle = (felder, t) => felder.filter(x => x === t).length;
+/** so viele Hektar müssen woanders liegen */
+export const fehlend = (m, felder) => { const b = bedarf(m), l = t => { const x = b[t] - zaehle(felder, t); return x > .1 ? x : 0; }; return l('bohnen') + l('futter'); };
+export const satteNachbarn = (m, felder) => { const x = zaehle(felder, 'bohnen') - felderFuer(bedarf(m).bohnen); return x > 0 ? Math.round(x / hektar(0) * MENSCHEN) : 0; };
+export const feldStart = () => ({ ha: 0, co2: 0, schwein: 0, rind: 0, kauf: 0 });   // ha und kauf: Summe über die Jahre
+export function feldJahr(x, m, felder, dj) {
+  const b = bedarf(m), an = g => tage(m, g) / 7 * portionen;
+  return { ha: x.ha + (b.bohnen + b.futter) * dj, kauf: x.kauf + fehlend(m, felder) * dj, co2: x.co2 + Object.keys(GERICHTE).reduce((s, g) => s + an(g) * GERICHTE[g].co2, 0) / 1000 * dj,
+    schwein: x.schwein + an('schwein') * SCHWEIN.kgJeEiweiss / SCHLACHTGEWICHT * dj, rind: x.rind + an('rind') * RIND_KG / RIND_GEWICHT * dj };
+}
+/** Spielwert, keine Messung: Tiere belasten am meisten, dann Spritzmittel; ein Güllelager und Blühwiesen helfen */
+export const feldFluss = (m, felder, { lager = false, gift = 0 } = {}) => Math.round(Math.min(95, Math.max(8, 90 - (66 * tage(m, 'schwein') + 78 * tage(m, 'rind')) / 7 * (lager ? .62 : 1) - 20 * gift + 2 * Math.min(4, zaehle(felder, 'bluete')))));
+/** Felder passend zum Speiseplan; was übrig bleibt, wird Wald */
+export function gegenFeld(m, lager) {
+  const wenig = fleischTage(m) <= 2, menue = wenig ? ['schwein', 'schwein', 'rind', 'schwein', 'schwein', 'rind', 'schwein'] : Array(7).fill('tofu'), b = bedarf(menue), n = felderFuer(b.bohnen), f = felderFuer(b.futter);
+  return { menue, felder: Array.from({ length: KACHELN }, (_, i) => i < n ? 'bohnen' : i < n + f ? 'futter' : 'wald'), lager };
+}

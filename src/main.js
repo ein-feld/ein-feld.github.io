@@ -9,6 +9,7 @@ import { ei } from './ei.js';
 import { milch } from './milch.js';
 import { schuhe } from './schuhe.js';
 import { kragen } from './kragen.js';
+import { FELD } from './texte-feld.js';
 import { FLUSS } from './texte-fluss.js';
 import { SOMMER } from './texte-sommer.js';
 import { EI } from './texte-ei.js';
@@ -159,10 +160,10 @@ function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
     liste.forEach(n => an('w-' + n, () => { leer(); dann(n); }));
   });
 }
-const spiel = { get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { if (n !== nahZiel) lupe.zurueck = true; nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
+const spiel = { get jahr() { return jahr; }, get T() { return T; }, get welt() { return welt; }, $, Klang, zahl, flussWort, karte: zeigeKarte, an, zeige, leer, spaeter, wahl, werteAn() { $('werte').hidden = false; werte(); }, waerme(n) { waermeZiel = n; }, waermeAn: () => waermeZiel > 0, nah(n) { if (n !== nahZiel) lupe.zurueck = true; nahZiel = n; }, lauf() { phase = 'lauf'; laeuft = true; } };
 const KAPITEL = { feld: feld(spiel), fluss: fluss(spiel), sommer: sommer(spiel), ei: ei(spiel), milch: milch(spiel), schuhe: schuhe(spiel), kragen: kragen(spiel) }, FOLGE = Object.keys(KAPITEL);
 let kap, waermeZiel = 0;
-const EIGENE = { fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH, schuhe: SCHUHE, kragen: KRAGEN };
+const EIGENE = { feld: FELD, fluss: FLUSS, sommer: SOMMER, ei: EI, milch: MILCH, schuhe: SCHUHE, kragen: KRAGEN };
 const texte = () => { T = ({ ...TEXTE[sprache], ...EIGENE[kap.id]?.[sprache] }); };
 function neu(vorschau = false) {
   runde++;
@@ -175,7 +176,7 @@ function start() {
   const id = location.hash.slice(1); kap = KAPITEL[id] ?? KAPITEL.feld; texte(); knoepfe(); phase = 'start'; neu(true);
   zeige(() => {
     zeigeKarte(`<h1>${T.titel}</h1><p>${T.unter}</p><button class="haupt" id="los">${T.los}</button><p class="leise" style="text-align:center">${T.dauer}${['feld', 'ei', 'milch', 'schuhe', 'kragen'].includes(kap.id) ? `<br>${T.hinweis}` : ''}</p>
-    <nav aria-label="${T.kapitel}">${FOLGE.map((k, i) => `<a href="#${k}"${k === kap.id ? ' aria-current="page"' : ''}><small>${i + 1}</small> ${T.namen[k]}</a>`).join('')}</nav>${rechtLinks()}`);
+    <details class="mehr"><summary>${T.weitere}</summary><nav aria-label="${T.weitere}">${FOLGE.filter(k => k !== kap.id).map(k => `<a href="#${k}">${T.namen[k]}</a>`).join('')}</nav></details>${rechtLinks()}`);
     an('los', los);
   });
   zeigeRecht(id);
@@ -240,7 +241,8 @@ function teile() {
 const strahl = new THREE.Raycaster(); let zieht = false;
 function zeiger(e, tippen) {
   strahl.setFromCamera(new THREE.Vector2(e.clientX / B * 2 - 1, 1 - e.clientY / H * 2), kamera);
-  if (kap.streicht) { const t = strahl.intersectObjects(kap.ziele?.() ?? welt.kacheln.slice(0, 10).map(k => k.netze.acker))[0]; if (t) kap.kachel(t.object.userData.kachel); }
+  if (tippen && welt.kacheln?.[0].ziel) { const t = strahl.intersectObjects([...welt.rinder ?? [], ...welt.sauen ?? []].filter(m => m.visible), false)[0]; if (t) { t.object.userData.hopp = 1; if (t.object.userData.rind) Klang.muh(.6); else Klang.grunz(); return; } }
+  if (kap.streicht) { const t = strahl.intersectObjects(kap.ziele?.() ?? welt.kacheln.slice(0, 10).map(k => k.netze.acker))[0]; if (t) kap.kachel(t.object.userData.kachel, tippen); }
   else if (tippen && welt.tippe) welt.tippe(strahl);
   else if (tippen && welt.huehner) { const t = strahl.intersectObjects(welt.huehner.filter(m => m.visible), false)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.gack(); } }
   else if (tippen && welt.sauen) { const t = strahl.intersectObjects(welt.sauen)[0]; if (t && welt.g.visible) { t.object.userData.hopp = 1; Klang.grunz(); } }
@@ -283,7 +285,7 @@ function takt(jetzt) {
   requestAnimationFrame(takt); if (jetzt - zuletzt < 10) return;   // Bildschirme mit 120 Hertz: jedes zweite Bild reicht und halbiert die Last
   sparen(jetzt - zuletzt); const dt = Math.min(.1, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
   if (laeuft) {
-    const vor = Math.floor(jahr), e = kap.ereignisse[erledigt], dj = Math.min(dt / JE_JAHR, (e?.bei ?? 10) - jahr); jahr += dj; kap.schritt(dj);
+    const vor = Math.floor(jahr), e = kap.ereignisse[erledigt], dj = Math.min(dt / JE_JAHR * (kap.tempo ?? 1), (e?.bei ?? 10) - jahr); jahr += dj; kap.schritt(dj);
     if (Math.floor(jahr) > vor && jahr < 10) Klang.jahr();
     if (e && jahr >= e.bei - 1e-6) { erledigt++; if (e.wenn?.() ?? true) { laeuft = false; e.los(); } }
     if (jahr >= 10 - 1e-6 && laeuft) { laeuft = false; werte(); spaeter(ende, 1); }

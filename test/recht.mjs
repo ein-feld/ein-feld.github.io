@@ -24,7 +24,10 @@ await Promise.all([['hoch', 390, 844, 'de-DE'], ['klein', 360, 640, 'en-GB'], ['
   await s.goto(url); await s.click('#karte [data-recht=impressum]'); await s.waitForSelector('#recht[open]'); await s.close();
 }
 { // jeder Weg endet mit den Links: Endkarte von „Ein Feld“, danach steht sie noch da
-  const s = await br.newPage(); await s.goto(url); await s.click('#los'); await s.click('#alle'); await s.click('#w-tofu'); await s.click('#w-wald', { timeout: 60000 }); await s.click('#w-hacken');
+  const s = await br.newPage(); await s.goto(url); await s.click('#los'); await s.waitForSelector('#start'); s.setDefaultTimeout(20000);
+  for (let i = 0; i < 7; i++) for (let d = 0; d < 3 && (await s.evaluate(() => window.__feld.stand.menue))[i] !== 'tofu'; d++) await s.click('#tag' + i);
+  await s.click('#alle'); await s.click('#start');
+  for (let i = 0; i < 60; i++) { await s.waitForSelector('#teilen,#spring,#start,#noch'); if (await s.$('#teilen')) break; await s.evaluate(() => (document.getElementById('spring') ?? document.getElementById('start') ?? document.getElementById('alle')).click()); await s.waitForTimeout(150); }
   await s.waitForSelector('#teilen'); await s.click('#karte [data-recht=datenschutz]'); await s.click('#recht > button'); pruefe(await s.$('#teilen'), 'Endkarte ist weg'); await s.close();
 }
 await br.close();

@@ -16,7 +16,7 @@ await Promise.all([...['feld', 'schuhe', 'milch'].flatMap(k => [[k, true], [k, f
     else {
       await s.waitForFunction(() => window.__feld.stand.stufe === 2); await s.waitForTimeout(2000); const nach = await dorf(s, n + '-nach'), st = await s.evaluate(() => window.__feld.stand);
       pruefe(nach > vor * .8 && vor > .03, `${n} Dorf fehlt: ${vor.toFixed(3)} → ${nach.toFixed(3)}`); pruefe(await s.innerText('#karte') === karte, n + ' Karte verändert'); pruefe(st.abstuerze === 1, n + ' Zähler ' + st.abstuerze);
-      if (k === 'feld') { const [x, y] = await s.evaluate(() => window.__feld.bild(0)); await s.mouse.click(x, y); await s.tap('#alle'); await s.waitForSelector('#w-tofu'); }   // geht das Spiel weiter?
+      if (k === 'feld') { const [x, y] = await s.evaluate(() => window.__feld.bild(0)); await s.mouse.click(x, y); await s.tap('#alle'); await s.tap('#start'); await s.waitForSelector('#w-roden'); }   // geht das Spiel weiter?
       await weg(s, false); await s.waitForFunction(() => window.__feld.stand.abstuerze === 2); await s.waitForTimeout(3000); pruefe(await dorf(s, n + '-zwei') > .03, n + ' zweiter Absturz');   // und noch einmal
       console.log(n, vor.toFixed(3), '→', nach.toFixed(3));
     }
