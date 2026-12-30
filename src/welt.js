@@ -356,5 +356,5 @@ export class Welt {
 export const LAUTE = { schwein: { ruf: 'grunz', angst: 'quiek', innen: [.3, 1, 1.6, 2.1, 2.7, 3.5, 4.4] }, rind: { ruf: 'muh', angst: 'muh', innen: [.3, 2.3], schuss: 4.4 } };
 const PFUETZE = new THREE.CircleGeometry(.5, 20).rotateX(-Math.PI / 2).scale(1.45, 1, .8), PFUETZENMAT = new THREE.MeshStandardMaterial({ color: 0x7fb4cc, roughness: .15, transparent: true, opacity: .75 }); PFUETZE.userData.geteilt = true;
 const RAUCH = [0, 1, 2, 3, 4].map(() => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })), VOGEL = new THREE.MeshBasicMaterial({ color: 0x33454a, side: THREE.DoubleSide });
-export { F, K, Z, KU, KE, DA, I, teil, gruen, netz, baum, MACHE };
+export { F, K, Z, KU, KE, DA, I, teil, gruen, netz, baum, MACHE, menschGeo, schweinGeo };
 export const feder = t => t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) * Math.cos(t * 5);

@@ -11,7 +11,7 @@ let fehler = 0; const pruefe = (ok, was) => { if (!ok) { fehler++; console.log('
   const x = Z.feldJahr(Z.feldStart(), M([0, 7]), f, 1); nah(x.rind, 18250 * .50658 / 320, .1, 'Rinder im Jahr'); nah(x.co2, 307.9, .2, 'Rind CO2'); nah(x.kauf, 20, .1, 'zugekauft'); nah(Z.feldJahr(Z.feldStart(), M([7, 0]), f, 10).schwein, 1177, 2, 'Schweine in zehn Jahren'); }
 /** Kein Bild darf zu großen Teilen schwarz sein (kaputtes Licht fällt sonst nicht auf) */
 const hell = async (s, png, was) => { const k = await s.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 80; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 60, 80); const a = x.getImageData(0, 0, 60, 80).data; let n = 0; for (let j = 0; j < a.length; j += 4) if (a[j] + a[j + 1] + a[j + 2] < 12) n++; return n / 4800; }, png.toString('base64')); pruefe(k < .1, `${was}: ${Math.round(k * 100)} % schwarz`); };
-const br = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const br = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--disable-audio-output']   /* das Tongerät von Edge ohne Fenster fällt manchmal aus und reißt die Seite mit */ });
 const G = { hoch: [390, 844, 'de-DE', true], klein: [360, 640, 'en-GB', true], breit: [1440, 860, 'de-DE', false], quer: [844, 390, 'de-DE', true] };
 // Kapitel 1: [Format, Tage mit Schwein, Tage mit Rind, wenn es nicht reicht, Unkraut, Gülle, ab wann zum Ergebnis springen, freie Felder zu Wald]
 const wege = [['hoch', 4, 1, 'roden', 'hacken', 'lager', 0], ['hoch', 0, 0, null, 'hacken', null, 0, true], ['klein', 2, 0, 'kaufen', 'spritzen', 'weg', 0], ['breit', 0, 7, 'kaufen', 'spritzen', 'alles', 5], ['quer', 7, 0, 'roden', 'spritzen', 'alles', 4], ['klein', 0, 1, 'aendern', 'hacken', null, 3, true]];
@@ -22,11 +22,11 @@ async function spiele([g, schwein, rind, mangel, unkraut, guelle, sprung, walden
   const passt = async wo => { pruefe(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#karte *,#werte *')].every(e => e.scrollWidth <= e.clientWidth + 2 || getComputedStyle(e).display === 'inline' || !e.clientWidth)), n + ' läuft über: ' + wo);
     if (g !== 'quer' && wo !== 'ende') pruefe(await s.evaluate(() => { const k = document.getElementById('karte'); return k.scrollHeight <= k.clientHeight + 2; }), `${n} ${wo}: Karte abgeschnitten`); };
   const zeig = async b => { if (da.has(b)) return; da.add(b); await bild(b); await passt(b); };
-  await s.goto(url); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#start');
+  await s.goto(url + '&ereignisse=' + ['nachbar,duerre,fest,kind,seuche', 'fest,duerre,nachbar,regen', 'angebot,kind,regen,duerre,fest', 'regen,seuche,angebot,nachbar', 'seuche,regen,kind,fest', 'nachbar,duerre,regen,fest'][nr]); await bild('0start', 1000); await passt('start'); await s.click('#los'); await s.waitForSelector('#start');
   let x = Z.feldStart(), alt = await stand(), klicks = 0, sprang = false; const soll = [...Array(7)].map((_, i) => i < schwein ? 'schwein' : i < schwein + rind ? 'rind' : 'tofu');
   const klick = async id => { klicks++; await s.click(id); }, nach = async jahr => { alt = { ...await stand(), jahr }; };
   for (let runde = 0; runde < 90; runde++) {
-    await s.waitForSelector('#start,#abholen,#still,#noch,#w-alles,#teilen'); const id = await s.evaluate(() => ['start', 'abholen', 'still', 'noch', 'w-alles', 'teilen'].find(i => document.getElementById(i))), st = await stand();
+    await s.waitForSelector('#start,#abholen,#still,#noch,#w-alles,#teilen,#folge,.wahl'); const id = await s.evaluate(() => ['start', 'abholen', 'still', 'noch', 'w-alles', 'teilen', 'folge'].find(i => document.getElementById(i)) ?? document.querySelector('.wahl button').id), st = await stand();
     if (st.jahr > alt.jahr + 1e-9) x = Z.feldJahr(x, alt.menue, alt.plan, st.jahr - alt.jahr);
     if (id === 'teilen') break;
     if (id === 'start') {
@@ -46,6 +46,9 @@ async function spiele([g, schwein, rind, mangel, unkraut, guelle, sprung, walden
       else if (spr && unkraut === 'hacken') for (const i of o) { klicks++; await s.mouse.click(...await ort(i)); } else await klick('#alle');
       if (spr) pruefe(((await stand()).gift === 1) === (unkraut === 'spritzen'), n + ' Gift');
     } else if (id === 'w-alles') { await zeig('7guelle'); pruefe(guelle, n + ' unerwartet Gülle'); await klick('#w-' + (guelle ?? 'alles')); }
+    else if (id === 'folge') { await zeig('9folge' + st.lage.chronik.at(-1)[2]); await klick('#folge'); }
+    else if (id.startsWith('w-')) { const l = await s.$$eval('.wahl button', b => b.map(x => x.id)), w = l[(nr + da.size) % l.length].slice(2), n = /^[a-z]+(?=[A-Z])/.exec(w)[0]; await zeig('8' + w); await klick('#w-' + w);   // Ereignis: Folgen unabhängig nachrechnen
+      if (n === "s") x.schwein += Math.max(1, Math.round(Z.feldJahr(Z.feldStart(), st.menue, st.plan, .5).schwein)); if (w === 'feSchwein') x.schwein++; if (w === 'feRind') x.rind++; if (w === 'dKaufen') x.kauf += Math.round(st.plan.filter(t => t === 'bohnen' || t === 'futter').length / 2); }
     else { await zeig(id === 'still' ? '4still' : '4holen' + st.jahr); await klick('#' + id); }
     await s.waitForFunction(i => !document.getElementById(i), id === 'start' ? 'start' : id).catch(() => {}); await nach(st.jahr);
   }

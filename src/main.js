@@ -52,10 +52,10 @@ szene.add(sonne); const himmel = wolken(); szene.add(himmel);
 kunst = maler(renderer, szene, kamera); 
 // Alle beginnen mit voller Grafik, sparen() nimmt bei Bedarf etwas weg. ?einfach=1 oder 2 erzwingt eine Sparstufe
 const einfach = new URLSearchParams(location.search).get('einfach'); kunst.stufe = einfach !== null ? (einfach === '0' ? 0 : +einfach || 1) : 0; if (kunst.stufe > 1) sonne.shadow.mapSize.set(1024, 1024);
-const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6);
+const WARM = new THREE.Color(0xffd9a0), KUEHL = new THREE.Color(0xb9cbe6), GLUT = new THREE.Color(0xff9a3c);
 let dunkel = 0;
 /** Am Schlachthof wird das Licht kühl; mit dem Wagen kommt die Kamera zurück ins warme Dorf */
-function stimmung() { const k = nah * (welt.kuehl ?? 1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); const d = nah * (welt.naeher ?? 0); n = nah * (welt.nacht ?? 0); sonne.intensity = 3.7 - 1.7 * k - .9 * d - 1.2 * n; szene.environmentIntensity = .55 + .1 * k - .2 * d - .32 * n; halbkugel.intensity = .5 - .3 * n;
+function stimmung() { const k = nah * (welt.kuehl ?? 1 - (welt.blick ?? 0)); sonne.color.copy(WARM).lerp(KUEHL, k); const d = nah * (welt.naeher ?? 0); n = nah * (welt.nacht ?? 0); sonne.intensity = 3.7 - 1.7 * k - .9 * d - 1.2 * n; if (welt.glut > .01) sonne.color.lerp(GLUT, welt.glut * .75); if (welt.grau > .01) { sonne.color.lerp(KUEHL, welt.grau); sonne.intensity -= 2 * welt.grau; } szene.environmentIntensity = .55 + .1 * k - .2 * d - .32 * n; halbkugel.intensity = .5 - .3 * n;
   if (Math.abs(n - dunkel) > .004 || !n && dunkel) { dunkel = n; document.body.style.setProperty('--nacht', n.toFixed(3)); for (const w of himmel.children) w.visible = n < .5; } }
 /** Zu langsam? Erst die weichen Eckenschatten weglassen, dann weniger Bildpunkte */
 let langsam = 0, gezaehlt = 0, ruhe = 2.5;
@@ -125,7 +125,7 @@ function einpassen(r, b, h, mitLupe = false) {
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
   const ox = mx - (r.x + r.w / 2), oy = my - (r.y + r.h / 2), q = nah * nah * (3 - 2 * nah);
   if (!q) { ausschnitt(b, h, ox, oy, b, h, mitLupe); return; }
-  const o = welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => f - k * (f - von + (m - f + von) * q);   // der Punkt wandert gerade in die Mitte, während das Bild wächst
+  const o = welt?.ort ?? welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.ort ? 0 : welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.ort ? welt.ortzoom : welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => f - k * (f - von + (m - f + von) * q);   // der Punkt wandert gerade in die Mitte, während das Bild wächst
     // Ausschnitt um den Schlachthof
   ausschnitt(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k, mitLupe);
 }
@@ -156,7 +156,7 @@ const spaeter = (f, s) => { const r = runde; setTimeout(() => { if (r === runde)
 function wahl(titel, text, liste, dann, { zwei = false, wert } = {}) {
   zeige(() => {
     const t = T[text];
-    zeigeKarte(`<h2>${T[titel]}</h2><p>${typeof t === 'function' ? t(wert) : t}</p><div class="wahl${zwei ? ' zwei' : ''}">${liste.map(n => `<button id="w-${n}"><b>${T[n]}</b><span>${T[n + 'Text']}</span></button>`).join('')}</div>`);
+    zeigeKarte(`<h2>${T[titel]}</h2><p>${typeof t === 'function' ? t(wert) : t}</p><div class="wahl${zwei ? ' zwei' : ''}">${liste.map(n => `<button id="w-${n}"><b>${T[n]}</b><span>${typeof T[n + 'Text'] === 'function' ? T[n + 'Text'](wert) : T[n + 'Text']}</span></button>`).join('')}</div>`);
     liste.forEach(n => an('w-' + n, () => { leer(); dann(n); }));
   });
 }

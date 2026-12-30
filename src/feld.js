@@ -1,6 +1,7 @@
 // Kapitel 1: ein eigener Speiseplan, zwanzig einzelne Felder, zehn Jahre
 import * as Z from './zahlen.js';
 import { FeldWelt } from './feldwelt.js';
+import { ereignisse as zufaelle } from './ereignisse.js';
 
 const BILD = {
   tofu: '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 11 15 6l11 5-11 5z" fill="#fffaf0"/><path d="M4 11v9l11 5v-9z" fill="#efe3c8"/><path d="M26 11v9l-11 5v-9z" fill="#dccda9"/></svg>',
@@ -11,11 +12,20 @@ const FOLGE = ['tofu', 'schwein', 'rind'], SAAT = ['bohnen', 'futter', 'wald', '
 const HEUTE = ['schwein', 'tofu', 'schwein', 'rind', 'schwein', 'tofu', 'schwein'];   // so beginnt das Dorf: die zehn Felder reichen dafür nicht
 
 export function feld(s) {
-  let menue, felder, x, gegen, gegenX, pinsel, modus, geste, offen, lager, gift, kaufOk, gesehen, eilig, vorKauf, geschafft = 0;
+  let menue, felder, x, gegen, gegenX, pinsel, modus, geste, offen, lager, gift, kaufOk, gesehen, eilig, vorKauf, lage, geschafft = 0;
   const T = () => s.T, W = () => s.welt, zahl = n => Z.zaehle(felder, n);
-  const fluss = () => { W().flussZiel = Z.feldFluss(menue, felder, { lager, gift }); };
+  const fluss = () => { W().flussZiel = Z.feldFluss(menue, felder, { ...lage, lager, gift }); };
   const name = m => { const n = Z.fleischTage(m); return n > 2 ? T().mitFleisch : n ? T().mitBeidem : T().mitTofu; };
   const setze = (i, t) => { if (felder[i] === t) return false; felder[i] = t; W().setze(i, t); return true; };
+
+  /** k Fleischtage weniger, auf Wunsch nur eine Tierart; das Wertvollste zuerst: Rind */
+  const wenigerFleisch = (k, art) => { const m = [...menue]; for (const g of ['rind', 'schwein']) for (let i = 0; i < 7 && k; i++) if (m[i] === g && (!art || art === g)) { m[i] = 'tofu'; k--; } return m; };
+  const E = zufaelle(s, {
+    menue: () => menue, felder: () => felder, gesehen: () => gesehen, get lage() { return lage; }, fluss, setze, wenigerFleisch, plus(o) { x = { ...x }; for (const k in o) x[k] += o[k]; },
+    ohneFleisch(k, art) { menue = wenigerFleisch(k, art); W().hof(menue); verteile(false); }, kaufErlaubt() { kaufOk = Z.fehlend(menue, felder); },
+    futterZuBohnen() { const soll = Z.felderFuer(Z.bedarf(menue).futter); while (zahl('futter') > soll) setze(felder.lastIndexOf('futter'), 'bohnen'); },
+    aufgabe(t, text, knopf, liste, tu, dann) { aufgabe(t, text, knopf, liste, tu); fertig = () => { modus = null; dann(); }; }, weiter() { modus = null; s.spaeter(() => s.lauf(), 1); },
+  });
 
   // ---------- Frühjahr: planen ----------
   function kachel(i, erste) {
@@ -85,9 +95,10 @@ export function feld(s) {
     const neu = ['schwein', 'rind'].find(g => menue.includes(g) && !gesehen.has(g));
     if (neu) { holen(neu, () => sommer(j)); return; }
     const acker = felder.map((t, i) => [t, i]).filter(([t]) => t === 'bohnen' || t === 'futter').map(([, i]) => i), jung = felder.map((_, i) => i).filter(i => felder[i] === 'wald' && W().kacheln[i].alt < 6);
-    const was = ['', 'unkraut', 'ernte', 'frage', 'unkraut', 'ernte', 'frage', 'unkraut', 'ernte'][j];
+    const was = ['', 'unkraut', 'zufall', 'frage', 'zufall', 'ernte', 'zufall', 'zufall', 'zufall'][j];
     if (was === 'unkraut' && acker.length) return unkraut(acker.filter((_, i) => i % Math.ceil(acker.length / 6) === 0));
-    if (was === 'ernte' && acker.length) return aufgabe('ernte', zahl('futter') ? 'ernteTextTier' : 'ernteText', 'alleErnten', acker, i => W().ernte(i));
+    if (was === 'zufall' && E.spiele()) { modus = null; return; }
+    if ((was === 'ernte' || was === 'zufall') && acker.length) return aufgabe('ernte', zahl('futter') ? 'ernteTextTier' : 'ernteText', 'alleErnten', acker, i => W().ernte(i));
     if (was === 'frage' && Z.fleischTage(menue) > 1 && !lager) return guelle();
     if (was && jung.length) return aufgabe('giessen', 'giessenText', 'alleGiessen', jung, i => { W().giesse(i); s.Klang.wasser(); });
     s.lauf();
@@ -105,8 +116,9 @@ export function feld(s) {
   function guelle() {
     modus = null;
     s.wahl('guelle', 'guelleText', ['alles', 'lager', 'weg'], n => {
+      lage.chronik.push([Math.floor(s.jahr) + 1, 'guelle', n]);
       if (n === 'lager') { lager = true; W().guellelager(); }
-      if (n === 'weg') { let k = 2; for (let i = 0; i < 7 && k; i++) if (menue[i] !== 'tofu') { menue[i] = 'tofu'; k--; } W().hof(menue); verteile(false); }
+      if (n === 'weg') { menue = wenigerFleisch(2); W().hof(menue); verteile(false); }
       fluss(); s.lauf();
     });
   }
@@ -116,11 +128,11 @@ export function feld(s) {
       s.an('abholen', () => { s.leer(); s.nah(1); W().holen(art, () => { s.nah(0); s.spaeter(dann, 1); }, () => s.zeige(() => { s.karte(`<h2>${T().still}</h2><p>${T()['still' + A + 'Text']}</p><button class="haupt" id="still">${T().weiter}</button>`); s.an('still', () => { s.leer(); W().weiter(); }); })); }); });
   }
 
-  const ereignisse = Array.from({ length: 9 }, (_, j) => [{ bei: j + .5, wenn: () => !eilig, los: () => sommer(j) }, { bei: j + 1, wenn: () => { gift *= .7; return !eilig; }, los: () => { W().fruehling(); planen(); } }]).flat();
+  const ereignisse = Array.from({ length: 9 }, (_, j) => [{ bei: j + .5, wenn: () => !eilig, los: () => sommer(j) }, { bei: j + 1, wenn: () => { gift *= .7; lage.durst = 0; lage.schlamm *= .4; return !eilig; }, los: () => { W().fruehling(); planen(); } }]).flat();
   return {
     id: 'feld', ereignisse, get tempo() { return eilig ? 3 : 1; },
     neu(vorschau) {
-      menue = [...HEUTE]; felder = Array.from({ length: Z.KACHELN }, (_, i) => i < 10 ? 'leer' : 'wald'); x = Z.feldStart(); gegen = gegenX = null; pinsel = 'bohnen'; modus = null; geste = null; offen = new Set(); lager = eilig = false; gift = kaufOk = vorKauf = 0; gesehen = new Set();
+      menue = [...HEUTE]; felder = Array.from({ length: Z.KACHELN }, (_, i) => i < 10 ? 'leer' : 'wald'); x = Z.feldStart(); gegen = gegenX = null; pinsel = 'bohnen'; modus = null; geste = null; offen = new Set(); lager = eilig = false; gift = kaufOk = vorKauf = 0; gesehen = new Set(new URLSearchParams(location.search).has('gesehen') ? ['schwein', 'rind'] : []); lage = { ufer: false, durst: 0, schlamm: 0, geteilt: 0, geholfen: false, chronik: [] }; E.neu();
       const w = new FeldWelt(); if (vorschau) for (let i = 0; i < 10; i++) w.setze(i, ['bohnen', 'futter', 'bohnen', 'futter', 'bluete'][i % 5]); return w;
     },
     los() { W().hof(menue); W().flussZiel = W().fluss = 80; planen(); },
@@ -128,16 +140,16 @@ export function feld(s) {
     schritt(dj) { x = Z.feldJahr(x, menue, felder, dj); W().altern(dj); },
     werte: () => [[T().getoetet, s.zahl(Math.floor(x.schwein + x.rind + 1e-6))], [T().fluss, s.flussWort(W().fluss)], [T().co2, `${s.zahl(x.co2)} t`]],
     gegenwelt() {
-      gegen = Z.gegenFeld(menue, lager); gegenX = Z.feldJahr(Z.feldStart(), gegen.menue, gegen.felder, 10); const w = new FeldWelt();
-      gegen.felder.forEach((t, i) => w.setze(i, t)); w.altern(10); w.hof(gegen.menue); if (gegen.lager && Z.fleischTage(gegen.menue)) w.guellelager(); if (Z.fleischTage(gegen.menue)) w.holen('schwein'); w.wagenV = 1; w.flussZiel = Z.feldFluss(gegen.menue, gegen.felder, gegen); return w;
+      gegen = Z.gegenFeld(menue, lager, lage.ufer); gegenX = Z.feldJahr(Z.feldStart(), gegen.menue, gegen.felder, 10); const w = new FeldWelt();
+      gegen.felder.forEach((t, i) => w.setze(i, t)); w.altern(10); w.hof(gegen.menue); if (gegen.lager && Z.fleischTage(gegen.menue)) w.guellelager(); if (gegen.ufer) w.uferstreifen(); if (Z.fleischTage(gegen.menue)) w.holen('schwein'); w.wagenV = 1; w.flussZiel = Z.feldFluss(gegen.menue, gegen.felder, gegen); return w;
     },
     namen: () => [name(menue), name(gegen.menue)],
     zeilen: () => [[x, felder, W().flussZiel], [gegenX, gegen.felder, Z.feldFluss(gegen.menue, gegen.felder, gegen)]].map(([a, f, fl]) => [[T().zFlaeche, `${s.zahl(a.ha / 10)} ${T().ha}`], [T().zCo2, `${s.zahl(a.co2)} ${T().t}`], [T().zTiere, s.zahl(Math.floor(a.schwein + a.rind + 1e-6))], [T().zNatur, `${Z.zaehle(f, 'wald') + Z.zaehle(f, 'bluete')} ${T().ha}`], [T().zFluss, s.flussWort(fl)]]),
     saetze() {
       const um = Math.round(Math.abs(x.co2 - gegenX.co2) * 1000 / Z.AUTO_KG_KM / Z.ERDUMFANG), r = Math.floor(x.rind + 1e-6), g = Math.floor(x.schwein + x.rind + 1e-6) - r, mitRind = x.rind > 0 || gegen.menue.includes('rind');
-      return `<p>${g + r ? T().tiereSatz(g ? s.zahl(g) : '', r ? s.zahl(r) : '') : T().keinTier}</p>${mitRind ? `<p>${T().rindSatz}</p>` : ''}<p>${T().schlacht}</p>${um > 1 ? `<p>${T().auto(um)}</p>` : ''}<p class="leise">${[T().fair, x.kauf >= 5 && T().gekauft(s.zahl(x.kauf / 10)), Z.fleischTage(gegen.menue) ? T().gerodet : T().frei].filter(Boolean).join(' ')}</p>`;
+      return `<p>${g + r ? T().tiereSatz(g ? s.zahl(g) : '', r ? s.zahl(r) : '') : T().keinTier}</p>${mitRind ? `<p>${T().rindSatz}</p>` : ''}<p>${T().schlacht}</p>${lage.geteilt ? `<p>${T().geteilt(s.zahl(lage.geteilt))}</p>` : ''}${um > 1 ? `<p>${T().auto(um)}</p>` : ''}<p class="leise">${[T().fair, x.kauf >= 5 && T().gekauft(s.zahl(x.kauf / 10)), Z.fleischTage(gegen.menue) ? T().gerodet : T().frei].filter(Boolean).join(' ')}</p>${lage.chronik.length ? `<h3>${T().chronik}</h3><ul class="chronik">${lage.chronik.map(([j, n, w]) => `<li><b>${T().jahrKurz(j)}: ${T()[n]}</b><span>${T()[w]}</span></li>`).join('')}</ul>` : ''}`;
     },
     du(n) { const e = Z.woche(n); return T().duErgebnis(s.zahl(e.co2), s.zahl(Math.round(e.co2 / Z.AUTO_KG_KM / 10) * 10), s.zahl(e.m2)); },
-    get stand() { return { menue: [...menue], plan: [...felder], x, gegen, gx: gegenX, modus, offen: [...offen], gift, lager, flussZiel: W().flussZiel }; },
+    get stand() { return { menue: [...menue], plan: [...felder], x, gegen, gx: gegenX, modus, offen: [...offen], gift, lager, lage, flussZiel: W().flussZiel }; },
   };
 }

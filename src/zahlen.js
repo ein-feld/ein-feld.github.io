@@ -196,9 +196,15 @@ export function feldJahr(x, m, felder, dj) {
     schwein: x.schwein + an('schwein') * SCHWEIN.kgJeEiweiss / SCHLACHTGEWICHT * dj, rind: x.rind + an('rind') * RIND_KG / RIND_GEWICHT * dj };
 }
 /** Spielwert, keine Messung: Tiere belasten am meisten, dann Spritzmittel; ein Güllelager und Blühwiesen helfen */
-export const feldFluss = (m, felder, { lager = false, gift = 0 } = {}) => Math.round(Math.min(95, Math.max(8, 90 - (66 * tage(m, 'schwein') + 78 * tage(m, 'rind')) / 7 * (lager ? .62 : 1) - 20 * gift + 2 * Math.min(4, zaehle(felder, 'bluete')))));
+export const feldFluss = (m, felder, { lager = false, gift = 0, ufer = false, durst = 0, schlamm = 0 } = {}) => Math.round(Math.min(95, Math.max(8, 90 - (66 * tage(m, 'schwein') + 78 * tage(m, 'rind')) / 7 * (lager ? .62 : 1) * (ufer ? .75 : 1) - (20 * gift + schlamm) * (ufer ? .5 : 1) - durst + 2 * Math.min(4, zaehle(felder, 'bluete')))));
+/** Menschen, die n Hektar Bohnen ein Jahr lang mit Eiweiß versorgen */
+export const sattVon = ha => Math.round(ha / hektar(0) * MENSCHEN);
+/** so viele Menschen versorgt das Land, das beim Wechsel von Speiseplan a zu b frei wird */
+export const landFuer = (a, b) => { const x = bedarf(a), y = bedarf(b); return sattVon(x.bohnen + x.futter - y.bohnen - y.futter); };
+/** Schweine, die gleichzeitig im Stall stehen: Sie leben etwa ein halbes Jahr */
+export const herde = m => Math.max(1, Math.round(tage(m, 'schwein') / 7 * portionen * SCHWEIN.kgJeEiweiss / SCHLACHTGEWICHT / 2));
 /** Felder passend zum Speiseplan; was übrig bleibt, wird Wald */
-export function gegenFeld(m, lager) {
+export function gegenFeld(m, lager, ufer = false) {
   const wenig = fleischTage(m) <= 2, menue = wenig ? ['schwein', 'schwein', 'rind', 'schwein', 'schwein', 'rind', 'schwein'] : Array(7).fill('tofu'), b = bedarf(menue), n = felderFuer(b.bohnen), f = felderFuer(b.futter);
-  return { menue, felder: Array.from({ length: KACHELN }, (_, i) => i < n ? 'bohnen' : i < n + f ? 'futter' : 'wald'), lager };
+  return { menue, felder: Array.from({ length: KACHELN }, (_, i) => i < n ? 'bohnen' : i < n + f ? 'futter' : 'wald'), lager, ufer };
 }

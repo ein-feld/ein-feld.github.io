@@ -1,5 +1,6 @@
 let ctx = null, aus = false;
-export function starte() { try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch { ctx = null; } }
+/** Fällt das Tongerät aus, bleibt es still, und beim nächsten Tippen beginnt der Ton neu */
+export function starte() { try { if (!ctx) { const c = ctx = new (window.AudioContext || window.webkitAudioContext)(); c.addEventListener('error', () => { if (ctx === c) ctx = null; c.close().catch(() => {}); }); } ctx.resume().catch(() => {}); } catch { ctx = null; } }
 export function umschalten() { aus = !aus; return !aus; }
 function ton(f, t = 0, d = .18, art = 'sine', laut = .12, bis = f) {
   if (!ctx || aus) return;
