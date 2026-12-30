@@ -125,7 +125,7 @@ function einpassen(r, b, h, mitLupe = false) {
   const mx = ((m.x0 + m.x1) / 2 + 1) / 2 * b, my = (1 - (m.y0 + m.y1) / 2) / 2 * h;
   const ox = mx - (r.x + r.w / 2), oy = my - (r.y + r.h / 2), q = nah * nah * (3 - 2 * nah);
   if (!q) { ausschnitt(b, h, ox, oy, b, h, mitLupe); return; }
-  const o = welt?.ort ?? welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.ort ? 0 : welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.ort ? welt.ortzoom : welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => f - k * (f - von + (m - f + von) * q);   // der Punkt wandert gerade in die Mitte, während das Bild wächst
+  const o = welt?.fokus ?? welt?.nahpunkt ?? NAHPUNKT, p = o.clone().setZ(o.z + 4.6 * (welt?.fokus ? 0 : welt?.blick ?? 0)).project(kamera), k = 1 / (1 + q * (welt?.fokus ? welt.fokuszoom : welt?.nahzoom ?? [1.5, .9])[hoch ? 0 : 1]), mitte = (von, f, m) => f - k * (f - von + (m - f + von) * q);   // der Punkt wandert gerade in die Mitte, während das Bild wächst
     // Ausschnitt um den Schlachthof
   ausschnitt(b, h, mitte(ox, (p.x + 1) / 2 * b, r.x + r.w / 2), mitte(oy, (1 - p.y) / 2 * h, r.y + r.h / 2), b * k, h * k, mitLupe);
 }

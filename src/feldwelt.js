@@ -102,12 +102,12 @@ export class FeldWelt extends Welt {
   guellelager() { if (!this.lagerDa) { this.lagerDa = true; this.lager(); } }
   /** Szene am Weg aufbauen, die Kamera geht dorthin */
   szene(name, was) {
-    const neu = !this.szn, [x, z, blick, teile] = SZENEN[name](was); this._szeneFort(); const m = this.szn = netz(teile); m.position.set(x, 0, z); this.g.add(m); this.ort = new THREE.Vector3(blick[0], .3, blick[1]); this.ortzoom = name === 'seuche' ? [2.2, 1.5] : name === 'kind' ? [5, 3.6] : [4, 2.9]; this.kuehl = name === 'seuche' ? .5 : 0;
+    const neu = !this.szn, [x, z, blick, teile] = SZENEN[name](was); this._szeneFort(); const m = this.szn = netz(teile); m.position.set(x, 0, z); this.g.add(m); this.fokus = new THREE.Vector3(blick[0], .3, blick[1]); this.fokuszoom = name === 'seuche' ? [2.2, 1.5] : name === 'kind' ? [5, 3.6] : [4, 2.9]; this.kuehl = name === 'seuche' ? .5 : 0;
     if (neu) { m.scale.setScalar(.001); this.tween(.6, t => m.scale.setScalar(Math.max(.001, feder(t)))); }
   }
   _szeneFort() { if (this.szn) { this.g.remove(this.szn); this.szn.geometry.dispose(); this.szn = null; } }
   /** erst schrumpfen, dann abbauen; der Blickpunkt bleibt, bis die Kamera zurück ist */
-  szeneWeg() { const m = this.szn; if (!m) return; this.tween(.9, t => { m.scale.setScalar(Math.max(.001, 1 - t)); if (t >= 1 && this.szn === m) this._szeneFort(); }); this.tween(.01, () => { this.ort = null; this.kuehl = undefined; }, 1.3); }
+  szeneWeg() { const m = this.szn; if (!m) return; this.tween(.9, t => { m.scale.setScalar(Math.max(.001, 1 - t)); if (t >= 1 && this.szn === m) this._szeneFort(); }); this.tween(.01, () => { this.fokus = null; this.kuehl = undefined; }, 1.3); }
   trocken(an) { this.hitzig = an; for (const k of this.kacheln.slice(0, 20)) if (k.typ === 'bohnen' || k.typ === 'futter') { this.zeige(k, an ? [...ARTEN[k.typ], 'duerr'] : ARTEN[k.typ]); k.art = ARTEN[k.typ].at(-1); k.welk = an; } else k.welk = false; }
   traenke(i) { const k = this.kacheln[i]; k.welk = false; if (k.netze.duerr) k.netze.duerr.userData.ziel = 0; k.wipp = 1; }
   giesst(an) { if (an && !this.tropfen) this._regen(); this.regnet = an ? 1 : 0; for (const k of this.kacheln.slice(0, 20)) if (k.typ === 'bohnen' || k.typ === 'futter' || k.typ === 'leer') { this.zeige(k, an ? [...ARTEN[k.typ], 'pfuetze'] : ARTEN[k.typ]); k.art = ARTEN[k.typ].at(-1); } }
